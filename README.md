@@ -12,22 +12,14 @@ Article: <https://svec-elektro.cz/projekty/psp-xmb-wave/>
 
 | | |
 |---|---|
-| ![Blue Wire wave](docs/screenshots/vlna-blue-wire.jpg) | ![Crazy Rainbow wave](docs/screenshots/vlna-crazy-rainbow.jpg) |
-| ![Alice wave](docs/screenshots/vlna-alice.jpg) | ![Original Sony wave](docs/screenshots/vlna-sony.jpg) |
-| ![XMB July theme colour](docs/screenshots/tema-cervenec.jpg) | ![PS2 (PSX) wave style](docs/screenshots/vlna-ps2.jpg) |
+| ![Blue wave](docs/screenshots/wave-blue.jpg) | ![Violet wave](docs/screenshots/wave-violet.jpg) |
+| ![Orange wave](docs/screenshots/wave-orange.jpg) | ![Wireframe](docs/screenshots/wireframe.jpg) |
+| ![Svec Studio wave style](docs/screenshots/svec-studio.jpg) | ![PS2 (PSX) wave style](docs/screenshots/vlna-ps2.jpg) |
 
-Renderer before/after — the wave is now drawn from the real RCO data, not heuristics:
-
-| Before (heuristic) | After (B-spline + fcurves + sphere map) |
-|---|---|
-| ![Old heuristic renderer](docs/screenshots/pred.jpg) | ![New renderer](docs/screenshots/po.jpg) |
-| ![Detail before](docs/screenshots/detail-pred.jpg) | ![Detail after](docs/screenshots/detail-po.jpg) |
-
-Wireframe and the reflection map stored inside the GMO:
-
-| | |
-|---|---|
-| ![Wireframe](docs/screenshots/wire.jpg) | ![Reflection map](docs/screenshots/reflexni-mapa.png) |
+Rendered by Vlnky. The first four images show the author's own wave shape and reflection map, not a
+wave from the console. The *Svec Studio* and *PS2 (PSX)* styles are computed by the program itself.
+The original console wave is not shown here, see
+[how to import it](#original-sony-wave-xmb-colours-and-ps2-wave) from your own copy.
 
 ## Features
 

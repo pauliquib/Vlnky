@@ -16,6 +16,8 @@ No Sony firmware, no system_plugin_bg.rco files and no data extracted from them 
 textures, animations) are distributed with this program. The wallpaper renders files that the
 user supplies. scripts/import-original-wave.sh extracts the original wave from an official PSP
 update file that the user obtains themselves.
+The images in docs/screenshots/ are renderings of the author's own wave shape and reflection map or
+of wave styles computed by the program. They contain no Sony data.
 
 "PlayStation", "PSP", "PS2", "PSX" and "XMB" / "XrossMediaBar" are trademarks of Sony
 Interactive Entertainment Inc. This project is not affiliated with or endorsed by Sony.
