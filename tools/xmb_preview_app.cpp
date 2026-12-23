@@ -3,6 +3,8 @@
 
 #include "xmb_wave_renderer.h"
 
+#include "../libxmbwave/own_wave.hpp"
+
 #include <QCommandLineParser>
 #include <QCoreApplication>
 #include <QFileInfo>
@@ -71,14 +73,14 @@ int main(int argc, char *argv[])
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("vlnky-preview"));
-    app.setApplicationVersion(QStringLiteral("1.5.0"));
+    app.setApplicationVersion(QStringLiteral("1.6.0"));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Preview and screenshot capture for Vlnky waves"));
     parser.addHelpOption();
     parser.addVersionOption();
     QCommandLineOption rcoOpt({QStringLiteral("r"), QStringLiteral("rco")},
-                              QStringLiteral("Path to system_plugin_bg.rco"),
+                              QStringLiteral("Path to system_plugin_bg.rco, or builtin:blue|violet|orange"),
                               QStringLiteral("path"));
     QCommandLineOption screenshotOpt({QStringLiteral("s"), QStringLiteral("screenshot")},
                                      QStringLiteral("Capture debug screenshots to ~/.cache/vlnky/screenshots/"),
@@ -105,7 +107,7 @@ int main(int argc, char *argv[])
     parser.process(app);
 
     const QString rco = parser.value(rcoOpt);
-    if (!rco.isEmpty() && !QFileInfo::exists(rco)) {
+    if (!rco.isEmpty() && !xmb::isOwnWavePath(rco.toStdString()) && !QFileInfo::exists(rco)) {
         std::cerr << "error: RCO not found: " << rco.toStdString() << '\n';
         return 2;
     }

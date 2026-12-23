@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Pavel Švec
 # SPDX-License-Identifier: GPL-2.0-or-later
 Name:           vlnky
-Version:        1.5.0
+Version:        1.6.0
 Release:        1%{?dist}
 Summary:        Vlnky animated wave wallpaper for KDE Plasma 6
 
@@ -46,6 +46,9 @@ cp -a %{__cmake_builddir}/plasma-wallpaper/package/* %{buildroot}%{_datadir}/pla
 %{_datadir}/plasma/wallpapers/org.psvec.vlnky
 
 %changelog
+* Wed Dec 23 2026 pauliquib - 1.6.0-1
+- Own wave style: computed 3D band in three shapes, no RCO file needed
+
 * Thu Oct  2 2026 pauliquib - 1.5.0-1
 - Svec Studio wave style (Sencurio landing hero waves), custom wave colour
 

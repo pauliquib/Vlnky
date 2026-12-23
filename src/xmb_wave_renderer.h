@@ -184,7 +184,8 @@ public:
     qreal brightness() const { return m_brightness; }
     void setBrightness(qreal b);
 
-    /// 0 = PSP wave from the RCO, 1 = procedural PS2 (PSX DESR) wave, 2 = Svec Studio wave.
+    /// 0 = PSP wave from the RCO, 1 = procedural PS2 (PSX DESR) wave, 2 = Svec Studio wave,
+    /// 3 = the author's own wave (rcoPath "builtin:blue", computed, drawn like style 0).
     int waveStyle() const { return m_waveStyle; }
     void setWaveStyle(int s);
     QColor ps2WaveColor() const { return m_ps2Color; }
@@ -259,7 +260,7 @@ private:
     void evaluateMesh();
     void updateDiagnostics();
     bool animating() const;
-    bool proceduralActive() const { return m_waveStyle != 0; }
+    bool proceduralActive() const { return m_waveStyle == 1 || m_waveStyle == 2; }
 
     QString m_rcoPath;
     QString m_collectionPath;

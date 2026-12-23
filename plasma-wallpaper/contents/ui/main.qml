@@ -133,6 +133,10 @@ WallpaperItem {
     // Custom wave colour shared by all styles (white tint = original RCO colours).
     readonly property bool customWaveColor: Number(cfg("WaveColorMode", 0)) === 1
     readonly property color waveColorCustom: cfg("WaveColor", "#26c6da")
+    // The own wave is blended additively: a (nearly) black pick would make it invisible,
+    // so it keeps its own colour then.
+    readonly property bool ownWaveTinted: root.customWaveColor
+        && Math.max(waveColorCustom.r, waveColorCustom.g, waveColorCustom.b) > 0.08
 
     // Svec Studio wave colour: the custom pick, the XMB theme colour, or the
     // default svec-studio accent (#26c6da, cf. defaultWaveColor()).
@@ -148,6 +152,9 @@ WallpaperItem {
     readonly property string effectiveRcoPath: {
         if (!root.configuration)
             return ""
+        // The own wave is computed by the engine, no file is involved.
+        if (Number(root.configuration.WaveStyle) === 3)
+            return "builtin:" + cfg("OwnWave", "blue") + (root.ownWaveTinted ? "/white" : "")
         var direct = String(root.configuration.RcoPath || "").replace("file://", "").trim()
         var base = String(root.configuration.CollectionPath || "").replace("file://", "").trim()
         var wave = String(root.configuration.WaveName || "").trim()
@@ -264,7 +271,7 @@ WallpaperItem {
 
         waveStyle: Number(root.cfg("WaveStyle", 0))
         ps2WaveColor: root.customWaveColor ? root.waveColorCustom : root.ps2Color
-        waveTint: root.customWaveColor ? root.waveColorCustom : "#ffffff"
+        waveTint: (waveStyle === 3 ? root.ownWaveTinted : root.customWaveColor) ? root.waveColorCustom : "#ffffff"
         svecWaveColor: root.svecColor
         svecWaveCustom: root.customWaveColor
         svecWaveHeight: {

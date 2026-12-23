@@ -3,6 +3,8 @@
 
 #include "psp_wave.hpp"
 
+#include "own_wave.hpp"
+
 #include "rco/rco_reader.hpp"
 
 #include <algorithm>
@@ -665,6 +667,9 @@ PspWaveLoadResult parsePspWaveGmo(const std::vector<uint8_t> &gmo, PspWave &out)
 
 PspWaveLoadResult loadPspWaveRco(const std::string &rcoPath, PspWave &out)
 {
+    if (isOwnWavePath(rcoPath))
+        return makeOwnWave(rcoPath.substr(sizeof(kOwnWavePrefix) - 1), out);
+
     PspWaveLoadResult res;
     std::ifstream f(rcoPath, std::ios::binary);
     if (!f) {

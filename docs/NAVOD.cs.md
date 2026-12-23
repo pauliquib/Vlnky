@@ -54,8 +54,8 @@ přesná shoda s nainstalovaným Qt je jistější.
 ## 3. Sestavení
 
 ```bash
-tar xzf vlnky-1.5.0.tar.gz
-cd vlnky-1.5.0
+tar xzf vlnky-1.6.0.tar.gz
+cd vlnky-1.6.0
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
@@ -151,6 +151,14 @@ Přes **Wave colour → Custom colour** jí (a jemnému násvitu pozadí) dáte 
 jako v nastavení vlny ve svec-studio. Pozadí samotné se řídí běžnými volbami *Background* —
 např. vlastní jednobarevná barva nebo přechod.
 
+### 5.5 Vlastní vlna
+
+Nepotřebuje žádný soubor ani sbírku: zvolte **Wave style → Own wave** a v poli **Wave** jeden ze
+tří tvarů: *Blue band* (modrý pás), *Violet ribbon* (fialová stuha) nebo *Orange strand*
+(oranžový pramen). Je to autorova vlna ze snímků v README. Tvar, pohyb i odraznou texturu počítá
+program a kreslí je stejně jako vlny z PSP, takže platí všechna nastavení kvality. Smyčka trvá
+90 sekund (při rychlosti 100 %) a navazuje bez skoku.
+
 ---
 
 ## 6. Zapnutí tapety
@@ -171,14 +179,14 @@ např. vlastní jednobarevná barva nebo přechod.
 |---|---|
 | **Wave collection** | Složka se sbírkou vln (v sekci *Advanced*; zobrazí se sama, když se žádné vlny nenajdou). |
 | **Wave** | Vybraná vlna (podsložka sbírky). |
-| **Wave style** | *PSP* — vlna ze souboru RCO; *PS2* — procedurální vlna PSX (DESR), nepotřebuje RCO; *Svec Studio* — vrstvené hero vlny ze svec-studio, nepotřebuje RCO. |
+| **Wave style** | *PSP* — vlna ze souboru RCO; *PS2* — procedurální vlna PSX (DESR), nepotřebuje RCO; *Svec Studio* — vrstvené hero vlny ze svec-studio, nepotřebuje RCO; *Own wave* — vlastní vlna autora ve třech tvarech, nepotřebuje RCO. |
 | **Wave colour** | *Automatic* — výchozí barva podle motivu/stylu; *Custom colour* — libovolná barva vlny pro jakýkoli styl. |
 | **XMB colour** | *Off* — pozadí podle voleb níže; *Automatic* — barva aktuálního měsíce jako na PSP/PS3; nebo pevně jeden z 12 měsíců (leden stříbrná … prosinec červená). |
 | **Dim at night** | S barvou XMB: plný jas 12–15 h, nejtmavší 22–6 h (o 50 %). |
 | **Import…** (vedle výběru vlny) | Použije libovolný soubor `.rco` mimo sbírku. |
 | **Background** | Když je *XMB colour* vypnutá: jednobarevné, přechod (začátek, konec, úhel), obrázek, nebo obrázek ze složky vlny (`screen3.bmp`, `preview.png`, `screenshot.png`). Barvy se vybírají tlačítkem s barvou (otevře výběr barvy); *Colour preset* nabízí hotové barevné kombinace a šipky prohodí začátek a konec přechodu. |
 | **Opacity** | Síla vlny (0,3–1,0). |
-| **Height** | Styly PSP/PS2: svislá poloha vlny na obrazovce. Styl Svec Studio: výška pásma vln, 30–250 % výchozí výšky z landing page. |
+| **Height** | Styly PSP, PS2 a Own wave: svislá poloha vlny na obrazovce. Styl Svec Studio: výška pásma vln, 30–250 % výchozí výšky z landing page. |
 | **Speed** | Rychlost animace vlny, 10–400 % (100 % = originál z PSP). Tlačítko vrátí výchozí rychlost. U každého posuvníku je tlačítko pro návrat na výchozí hodnotu. |
 
 ### Render quality

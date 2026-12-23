@@ -55,8 +55,8 @@ exact match with the installed Qt is safer.
 ## 3. Build
 
 ```bash
-tar xzf vlnky-1.5.0.tar.gz
-cd vlnky-1.5.0
+tar xzf vlnky-1.6.0.tar.gz
+cd vlnky-1.6.0
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure

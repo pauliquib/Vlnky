@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(vlnky VERSION 1.5.0 LANGUAGES CXX)
+project(vlnky VERSION 1.6.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -40,6 +40,7 @@ add_library(xmbwave STATIC
     libxmbwave/xmb_cache.cpp
     libxmbwave/xmb_diagnostics.cpp
     libxmbwave/psp_wave.cpp
+    libxmbwave/own_wave.cpp
 )
 set_target_properties(xmbwave PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(xmbwave PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/libxmbwave)
@@ -90,6 +91,10 @@ add_test(NAME tst_fcurve_hermite COMMAND tst_fcurve_hermite)
 add_executable(tst_no_fake_anim tests/tst_no_fake_anim.cpp)
 target_link_libraries(tst_no_fake_anim PRIVATE xmbwave Qt6::Test Qt6::Core)
 add_test(NAME tst_no_fake_anim COMMAND tst_no_fake_anim)
+
+add_executable(tst_own_wave tests/tst_own_wave.cpp)
+target_link_libraries(tst_own_wave PRIVATE xmbwave Qt6::Test Qt6::Core)
+add_test(NAME tst_own_wave COMMAND tst_own_wave)
 
 if(DEFINED ENV{VLNKY_WAVE_COLLECTION})
     add_executable(tst_golden_rco tests/tst_golden_rco.cpp)

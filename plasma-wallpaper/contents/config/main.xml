@@ -26,8 +26,12 @@
       <max>4</max>
     </entry>
     <entry name="WaveStyle" type="Int">
-      <label>0 = PSP wave from RCO, 1 = PS2 (PSX DESR) wave, 2 = Svec Studio wave</label>
+      <label>0 = PSP wave from RCO, 1 = PS2 (PSX DESR) wave, 2 = Svec Studio wave, 3 = own wave</label>
       <default>0</default>
+    </entry>
+    <entry name="OwnWave" type="String">
+      <label>Shape of the own wave: blue, violet or orange, used when WaveStyle is 3</label>
+      <default>blue</default>
     </entry>
     <entry name="WaveColorMode" type="Int">
       <label>0 = automatic (theme/background/template colour), 1 = custom wave colour</label>

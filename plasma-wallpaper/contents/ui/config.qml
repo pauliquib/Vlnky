@@ -24,8 +24,12 @@ Kirigami.FormLayout {
     property string cfg_TexturePath: ""
     property int cfg_TessLevel: 3
     property int cfg_WaveStyle: 0
+    property string cfg_OwnWave: "blue"
     property int cfg_WaveColorMode: 0
     property color cfg_WaveColor: "#26c6da"
+    // Additive blending: a (nearly) black pick would hide the own wave, see main.qml.
+    readonly property bool ownWaveTinted: cfg_WaveColorMode === 1
+        && Math.max(cfg_WaveColor.r, cfg_WaveColor.g, cfg_WaveColor.b) > 0.08
     property int cfg_ColorTheme: 0
     property color cfg_CustomThemeColor: "#3fa9f5"
     property bool cfg_TimeOfDayBrightness: true
@@ -317,7 +321,7 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Style:")
         Layout.fillWidth: true
         Layout.preferredWidth: root.fieldWidth
-        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "PSP – wave from RCO"), i18nd("plasma_wallpaper_org.psvec.vlnky", "PS2 – PSX (DESR) wave"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Svec Studio wave")]
+        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "PSP – wave from RCO"), i18nd("plasma_wallpaper_org.psvec.vlnky", "PS2 – PSX (DESR) wave"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Svec Studio wave"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Own wave")]
         currentIndex: cfg_WaveStyle
         onActivated: cfg_WaveStyle = currentIndex
     }
@@ -345,6 +349,17 @@ Kirigami.FormLayout {
             ToolTip.text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Use your own system_plugin_bg.rco file")
             onClicked: importRcoDialog.open()
         }
+    }
+
+    ComboBox {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Wave:")
+        Layout.fillWidth: true
+        Layout.preferredWidth: root.fieldWidth
+        visible: cfg_WaveStyle === 3
+        readonly property var names: ["blue", "violet", "orange"]
+        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "Blue band"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Violet ribbon"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Orange strand")]
+        currentIndex: Math.max(0, names.indexOf(cfg_OwnWave))
+        onActivated: cfg_OwnWave = names[currentIndex]
     }
 
     Item {
@@ -375,11 +390,10 @@ Kirigami.FormLayout {
 
         XmbWaveItem {
             id: configPreview
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: cfg_WaveStyle === 2 ? parent.height : parent.height * 0.85
-            rcoPath: cfg_RcoPath.length > 0 ? cfg_RcoPath : ""
+            anchors.fill: parent
+            // Same mapping as main.qml, so the preview follows the Height slider.
+            waveCenterY: 1.0 - Math.max(0.3, Math.min(0.8, cfg_WaveHeightRatio)) / 2.0
+            rcoPath: cfg_WaveStyle === 3 ? "builtin:" + cfg_OwnWave + (ownWaveTinted ? "/white" : "") : cfg_RcoPath
             tessLevel: cfg_TessLevel
             maxFps: 15
             paused: true
@@ -395,7 +409,7 @@ Kirigami.FormLayout {
             backgroundBottom: cfg_ColorTheme > 0 ? previewThemeColor
                 : (cfg_BackgroundMode === 0 ? cfg_BackgroundColor : cfg_GradientEnd)
             ps2WaveColor: root.waveColorEffective
-            waveTint: cfg_WaveColorMode === 1 ? cfg_WaveColor : "white"
+            waveTint: (cfg_WaveStyle === 3 ? root.ownWaveTinted : cfg_WaveColorMode === 1) ? cfg_WaveColor : "white"
             svecWaveColor: root.waveColorEffective
             svecWaveCustom: cfg_WaveColorMode === 1
             svecWaveHeight: cfg_SvecWaveHeight

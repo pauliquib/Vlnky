@@ -3,6 +3,8 @@
 
 #include "xmb_wave_renderer.h"
 
+#include "../libxmbwave/own_wave.hpp"
+
 #include "xmb_logging.h"
 
 #include <QDateTime>
@@ -975,7 +977,7 @@ bool XmbWaveRhiItem::reload()
         update();
         return false;
     }
-    if (!QFileInfo::exists(m_rcoPath)) {
+    if (!xmb::isOwnWavePath(m_rcoPath.toStdString()) && !QFileInfo::exists(m_rcoPath)) {
         ++m_loadGeneration;
         qCWarning(xmbRco) << "[RCO] file not found:" << m_rcoPath;
         m_wave.reset();
@@ -1316,7 +1318,7 @@ void XmbWaveRhiItem::setBrightness(qreal b)
 
 void XmbWaveRhiItem::setWaveStyle(int s)
 {
-    s = qBound(0, s, 2);
+    s = qBound(0, s, 3);
     if (s == m_waveStyle)
         return;
     m_waveStyle = s;

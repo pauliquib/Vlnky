@@ -17,7 +17,7 @@ Article: <https://svec-elektro.cz/projekty/psp-xmb-wave/>
 | ![Svec Studio wave style](docs/screenshots/svec-studio.jpg) | ![PS2 (PSX) wave style](docs/screenshots/vlna-ps2.jpg) |
 
 Rendered by Vlnky. The first four images show the author's own wave shape and reflection map, not a
-wave from the console. The *Svec Studio* and *PS2 (PSX)* styles are computed by the program itself.
+wave from the console: choose **Wave style → Own wave** to get it. The *Svec Studio* and *PS2 (PSX)* styles are computed by the program itself.
 The original console wave is not shown here, see
 [how to import it](#original-sony-wave-xmb-colours-and-ps2-wave) from your own copy.
 
@@ -31,7 +31,7 @@ The original console wave is not shown here, see
 - Configurable background: solid / gradient / image
 - Battery detection via sysfs (pause / battery saver)
 - HDR post-processing: MSAA, supersampling, bloom, bicubic texture, dither, vignette
-- XMB month colours, procedural PS2 (PSX DESR) wave, Svec Studio wave, original wave import
+- XMB month colours, procedural PS2 (PSX DESR) wave, Svec Studio wave, own built-in wave, original wave import
 - Custom wave colour and free background colours (solid / gradient / image)
 - Python prototype and C++ Qt tests for golden waves
 
@@ -139,8 +139,12 @@ vlnky/
   page as used on the svec-studio desktop — filled silhouettes anchored to the bottom edge,
   scrolling sideways and bobbing, tinted by the wave colour over any background. The *Height*
   slider scales the wave band (30–250 % of the landing-page default).
+- **Wave style → Own wave**: the author's own band shown in the first screenshots. Shape, motion
+  and reflection map are computed (`libxmbwave/own_wave.cpp`) and drawn by the same B-spline
+  renderer as the PSP waves, so all quality settings apply. Three shapes (blue band, violet
+  ribbon, orange strand), a seamless 90 s loop, no RCO file and no collection needed.
 - **Wave colour**: *Automatic* follows the theme / style default; *Custom colour* tints the
-  wave of any style (PSP, PS2, Svec Studio) with a freely chosen colour.
+  wave of any style (PSP, PS2, Svec Studio, own) with a freely chosen colour.
 
 ## Render quality (1080p, 1440p, 4K)
 
@@ -164,6 +168,8 @@ Battery saver forces 1×, no MSAA and no bloom.
 Preview with any property: `build/vlnky-preview -r wave.rco --size 1920x1080 --set bloom=0.5 --set waveStyle=1`
 
 ## Version
+
+**1.6.0** — own wave style: a computed 3D band in three shapes that needs no RCO file.
 
 **1.5.0** — Svec Studio wave style (the simple Sencurio landing-page hero waves: four filled
 layers at the bottom with per-layer scroll and bob) and a custom wave colour option for all
