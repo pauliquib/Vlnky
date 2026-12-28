@@ -23,6 +23,10 @@ deps)
     if compgen -G "/usr/lib*/qt6/qml/$module/qmldir" >/dev/null \
         || compgen -G "/usr/lib/*/qt6/qml/$module/qmldir" >/dev/null; then
       echo "ok       $module"
+    elif [[ "$module" == org/kde/plasma/plasmoid ]] \
+        && grep -qsa WallpaperItem /usr/lib*/libPlasmaQuick.so.6 /usr/lib/*/libPlasmaQuick.so.6; then
+      # Older Plasma 6 (Debian 13) registers this module in the library, without a qmldir file.
+      echo "ok       $module (built into libPlasmaQuick)"
     else
       echo "MISSING  $module"
       status=1
