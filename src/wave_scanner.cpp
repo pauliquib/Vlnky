@@ -11,6 +11,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTextStream>
@@ -158,6 +159,9 @@ QStringList WaveScanner::imagesIn(const QString &folder)
     while (it.hasNext() && files.size() < kMaxImages)
         files.append(it.next());
     QCollator order;
+    // The C locale compares bytes and ignores the numeric mode (10.png before 2.png).
+    if (order.locale().language() == QLocale::C)
+        order.setLocale(QLocale(QLocale::English, QLocale::UnitedStates));
     order.setNumericMode(true);
     std::sort(files.begin(), files.end(), order);
     return files;

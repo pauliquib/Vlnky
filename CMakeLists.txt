@@ -109,6 +109,8 @@ add_executable(tst_slideshow_images tests/tst_slideshow_images.cpp)
 target_include_directories(tst_slideshow_images PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(tst_slideshow_images PRIVATE vlnkywave Qt6::Test Qt6::Core)
 add_test(NAME tst_slideshow_images COMMAND tst_slideshow_images)
+add_test(NAME tst_slideshow_images_c_locale COMMAND tst_slideshow_images)
+set_tests_properties(tst_slideshow_images_c_locale PROPERTIES ENVIRONMENT "LC_ALL=C")
 
 if(DEFINED ENV{VLNKY_WAVE_COLLECTION})
     add_executable(tst_golden_rco tests/tst_golden_rco.cpp)
