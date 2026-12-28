@@ -21,37 +21,114 @@ komunitních sbírek odpovídá ten, kdo je používá.
 
 ---
 
-## 2. Požadavky
+## 2. Instalace z balíčku (doporučeno)
 
-- KDE Plasma 6 (Wayland i X11), Qt **6.7 nebo novější** (kvůli `QQuickRhiItem`).
-- Grafika s OpenGL 3.3 nebo Vulkanem. Plasma ve výchozím stavu používá OpenGL.
-- Pro sestavení: kompilátor C++17, CMake 3.21+, vývojové balíčky Qt.
+Potřebujete KDE Plasma 6 (Wayland i X11) a grafiku s OpenGL 3.3 nebo Vulkanem. Ze stránky
+<https://github.com/pauliquib/Vlnky/releases/latest> si stáhněte soubor pro svou distribuci. Všechny balíčky jsou pro x86_64.
 
-### Fedora 42+ (vyzkoušeno na Fedoře 44)
+| Distribuce | Soubor |
+|---|---|
+| Fedora 45 | `vlnky-1.7.0-1.fc45.x86_64.rpm` |
+| Fedora 44 | `vlnky-1.7.0-1.fc44.x86_64.rpm` |
+| openSUSE Tumbleweed | `vlnky-1.7.0-1.suse.tw.x86_64.rpm` |
+| Debian 13 | `vlnky_1.7.0-1_debian13_amd64.deb` |
+| Kubuntu / Ubuntu 26.10 | `vlnky_1.7.0-1_ubuntu26.10_amd64.deb` |
+| Kubuntu / Ubuntu 26.04 LTS | `vlnky_1.7.0-1_ubuntu26.04_amd64.deb` |
+| Arch Linux | `PKGBUILD` |
+| ostatní distribuce s Plasmou 6 a Qt 6.7+ | `vlnky-1.7.0.tar.gz`, viz kapitola 3 |
+
+Ubuntu 24.04 LTS má Plasmu 5 a není podporované.
+
+Každý balíček sestavuje a zkouší GitHub Actions: nainstaluje ho do čistého kontejneru dané
+distribuce, zkontroluje závislosti a nechá ho vykreslit vlnu se softwarovým OpenGL. Balíčky nejsou
+podepsané; stažené soubory ověříte příkazem `sha256sum --check --ignore-missing SHA256SUMS`.
+
+### 2.1 Než začnete
+
+Pokud jste Vlnky dříve instalovali skriptem `scripts/install.sh`, nejdřív tuto kopii odeberte.
+Kopie v `~/.local` má přednost před systémovým balíčkem, takže by se aktualizace neprojevily:
 
 ```bash
-sudo dnf install gcc-c++ cmake zlib-devel \
-  qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
-  kf6-kpackage python3
+bash scripts/uninstall.sh
 ```
 
-`qt6-qtbase-private-devel` obsahuje hlavičky `rhi/qrhi.h`. Když chybí, sestavení použije
-přibalenou kopii z `third_party/rhi` (z Qt 6.6) a CMake vypíše varování. Funguje to, ale
-přesná shoda s nainstalovaným Qt je jistější.
+Nastavení tapety zůstane. Odebere se jen výchozí cesta ke sbírce; pokud vlny zmizí, vyberte složku
+se sbírkou v nastavení znovu.
 
-### Ostatní distribuce (názvy balíčků, nevyzkoušeno)
+### 2.2 Instalace
 
-| Distribuce | Balíčky |
-|---|---|
-| Arch / Manjaro | `base-devel cmake zlib qt6-base qt6-declarative qt6-shadertools python` |
-| Debian 13 / Ubuntu 24.10+ / KDE neon | `build-essential cmake zlib1g-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-shadertools-dev python3` |
-| openSUSE Tumbleweed | `gcc-c++ cmake zlib-devel qt6-base-devel qt6-gui-private-devel qt6-declarative-devel qt6-shadertools-devel python3` |
+Příkaz spusťte ve složce se staženým souborem.
 
-`kpackagetool6` (instalace Plasma balíčku) bývá součástí Plasmy.
+**Fedora**
+
+```bash
+sudo dnf install ./vlnky-1.7.0-1.fc45.x86_64.rpm     # Fedora 44: fc44
+```
+
+**openSUSE Tumbleweed**
+
+```bash
+sudo zypper install --allow-unsigned-rpm ./vlnky-1.7.0-1.suse.tw.x86_64.rpm
+```
+
+**Debian 13, Kubuntu / Ubuntu**
+
+```bash
+sudo apt install ./vlnky_1.7.0-1_debian13_amd64.deb  # nebo soubor ubuntu26.04 / ubuntu26.10
+```
+
+**Arch Linux** — soubor `PKGBUILD` dejte do prázdné složky a v ní spusťte:
+
+```bash
+makepkg -si
+```
+
+Potom (na všech distribucích) restartujte Plasmu a tapetu zapněte podle kapitoly 6:
+
+```bash
+systemctl --user restart plasma-plasmashell.service
+```
+
+**První spuštění:** výchozí styl je *PSP*, který potřebuje soubor s vlnou a bez něj kreslí jen
+pozadí. Vlnu, která funguje hned, dá **Wave style → Own wave** (nebo *PS2*, *Svec Studio*).
+Soubory s vlnami přidáte podle kapitoly 5.
+
+### 2.3 Aktualizace a odebrání
+
+- **Aktualizace:** stejným způsobem nainstalujte novější soubor a restartujte Plasmu.
+- **Po aktualizaci Qt nebo celé distribuce:** plugin používá neveřejné rozhraní Qt, takže balíček
+  platí jen pro verzi Qt, se kterou byl sestaven. Správce balíčků v takovém případě aktualizaci
+  odmítne nebo nabídne odebrání Vlnek. Nainstalujte novější balíček ze stránky vydání, nebo plugin
+  sestavte ze zdroje (kapitola 3). Na Archu po přechodu `qt6-base` na novou minor verzi spusťte
+  znovu `makepkg -sif`.
+- **Odebrání:** nejdřív přepněte na jinou tapetu, potom:
+
+  | Distribuce | Příkaz |
+  |---|---|
+  | Fedora | `sudo dnf remove vlnky` |
+  | openSUSE | `sudo zypper remove vlnky` |
+  | Debian, Ubuntu | `sudo apt remove vlnky` |
+  | Arch | `sudo pacman -R vlnky` |
+
+  Cache zůstane v `~/.cache/vlnky`, můžete ji smazat.
 
 ---
 
-## 3. Sestavení
+## 3. Sestavení ze zdroje
+
+Potřebujete Qt **6.7 nebo novější** (kvůli `QQuickRhiItem`), kompilátor C++17, CMake 3.21+
+a vývojové balíčky Qt.
+
+| Distribuce | Balíčky |
+|---|---|
+| Fedora | `gcc-c++ cmake zlib-devel qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel kf6-kpackage python3` |
+| openSUSE Tumbleweed | `gcc-c++ cmake zlib-devel qt6-base-devel qt6-gui-private-devel qt6-concurrent-devel qt6-opengl-devel qt6-test-devel qt6-qml-devel qt6-quick-devel qt6-shadertools-devel python3` |
+| Debian 13, Ubuntu 26.04+ | `build-essential cmake zlib1g-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-shadertools-dev qt6-shader-baker python3` |
+| Arch | `base-devel cmake qt6-base qt6-declarative qt6-shadertools python` |
+
+Soubor `rhi/qrhi.h` patří k neveřejným hlavičkám Qt. Když chybí, sestavení použije přibalenou kopii
+z `third_party/rhi` (z Qt 6.6) a CMake vypíše varování. Funguje to, ale přesná shoda
+s nainstalovaným Qt je jistější. `kpackagetool6` (instalace Plasma balíčku) bývá součástí Plasmy.
 
 ```bash
 tar xzf vlnky-1.7.0.tar.gz
@@ -80,7 +157,7 @@ cmake --build build && ctest --test-dir build
 
 ---
 
-## 4. Instalace (pro jednoho uživatele)
+## 4. Instalace sestavené verze (pro jednoho uživatele)
 
 ```bash
 bash scripts/install.sh
@@ -98,6 +175,9 @@ Proměnné prostředí:
 
 - `WAVE_COLLECTION=/cesta/ke/sbirce` — výchozí sbírka,
 - `SKIP_TEXTURE_EXTRACT=1` — přeskočí vytahování náhledových PNG.
+
+Pro všechny uživatele: při konfiguraci přidejte `-DCMAKE_INSTALL_PREFIX=/usr
+-DVLNKY_COPY_USER_QML_MODULE=OFF` a spusťte `sudo cmake --install build`.
 
 Aktualizace na novější verzi: rozbalte nový archiv a spusťte znovu `scripts/install.sh`
 a restart Plasmy.
@@ -165,7 +245,8 @@ program a kreslí je stejně jako vlny z PSP, takže platí všechna nastavení 
 
 1. Pravým tlačítkem na plochu → **Nastavit plochu a tapetu…**
 2. **Typ tapety:** *Vlnky*.
-3. **Wave collection:** složka se sbírkou (tlačítko *Browse…*).
+3. **Wave style:** *Own wave*, *PS2* a *Svec Studio* fungují bez souborů. Pro *PSP* nastavte
+   **Wave collection** na složku se sbírkou (tlačítko *Browse…*).
 4. **Wave:** vyberte vlnu. Náhled se ukáže pod výběrem.
 5. **Použít / OK.**
 
@@ -256,6 +337,8 @@ build/vlnky-preview -r vlna.rco --set renderScale=2 --set msaaSamples=8 --set bl
 
 ## 9. Odinstalace
 
+Instalace z balíčku: viz kapitola 2.3. Instalace skriptem `scripts/install.sh`:
+
 ```bash
 bash scripts/uninstall.sh            # ponechá cache
 bash scripts/uninstall.sh --purge    # smaže i cache, snímky a pomocné nástroje
@@ -270,11 +353,13 @@ Před odinstalací přepněte tapetu na jinou, jinak Plasma ukáže prázdnou pl
 
 | Problém | Řešení |
 |---|---|
-| Místo vlny je jen pozadí | Zkontrolujte cestu k RCO v nastavení. Zapněte *Show debug overlay* a podívejte se do logu (níže). |
+| Místo vlny je jen pozadí | Styl *PSP* potřebuje soubor s vlnou: zvolte **Wave style → Own wave**, nebo zkontrolujte cestu k RCO v nastavení. Zapněte *Show debug overlay* a podívejte se do logu (níže). |
 | Vlna vypadá po aktualizaci divně | `rm -rf ~/.cache/vlnky/` a restart Plasmy. |
 | Seká se nebo zatěžuje CPU | Předvolba *Performance* nebo nižší *Mesh detail* a *Max FPS*. |
 | Seká se GPU na 4K | Snižte *Supersampling* na 1× nebo 1,5×. |
-| Plugin se nenačte | Byl po instalaci restartován plasmashell? Existuje `~/.local/share/plasma/wallpapers/org.psvec.vlnky/contents/ui/org/psvec/vlnky/libvlnkywave.so`? |
+| Plugin se nenačte | Byl po instalaci restartován plasmashell? Existuje `contents/ui/org/psvec/vlnky/libvlnkywave.so` ve složce `/usr/share/plasma/wallpapers/org.psvec.vlnky` (balíček) nebo `~/.local/share/plasma/wallpapers/org.psvec.vlnky` (vlastní sestavení)? |
+| V logu je „version `Qt_6.x_PRIVATE_API` not found“ | Plugin je sestavený pro jinou verzi Qt. Nainstalujte novější balíček, nebo ho sestavte znovu (kapitola 2.3). |
+| Aktualizace balíčku nic nezmění | Přednost má starší kopie v `~/.local`, viz kapitola 2.1. |
 | V nastavení je jen „Colour“ | plasmashell drží ve paměti starý plugin. Spusť `scripts/install.sh` a `systemctl --user restart plasma-plasmashell.service`. |
 | CMake varuje „rhi/qrhi.h not found“ | Doinstalujte `qt6-qtbase-private-devel` (Fedora) a sestavte znovu. |
 

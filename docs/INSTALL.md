@@ -22,37 +22,114 @@ files from community collections is responsible for their legality.
 
 ---
 
-## 2. Requirements
+## 2. Install a package (recommended)
 
-- KDE Plasma 6 (Wayland or X11), Qt **6.7 or newer** (for `QQuickRhiItem`).
-- A GPU with OpenGL 3.3 or Vulkan. Plasma uses OpenGL by default.
-- To build: a C++17 compiler, CMake 3.21+, Qt development packages.
+You need KDE Plasma 6 (Wayland or X11) and a GPU with OpenGL 3.3 or Vulkan. Download the file for
+your distribution from <https://github.com/pauliquib/Vlnky/releases/latest>. All packages are for x86_64.
 
-### Fedora 42+ (tested on Fedora 44)
+| Distribution | File |
+|---|---|
+| Fedora 45 | `vlnky-1.7.0-1.fc45.x86_64.rpm` |
+| Fedora 44 | `vlnky-1.7.0-1.fc44.x86_64.rpm` |
+| openSUSE Tumbleweed | `vlnky-1.7.0-1.suse.tw.x86_64.rpm` |
+| Debian 13 | `vlnky_1.7.0-1_debian13_amd64.deb` |
+| Kubuntu / Ubuntu 26.10 | `vlnky_1.7.0-1_ubuntu26.10_amd64.deb` |
+| Kubuntu / Ubuntu 26.04 LTS | `vlnky_1.7.0-1_ubuntu26.04_amd64.deb` |
+| Arch Linux | `PKGBUILD` |
+| other distributions with Plasma 6 and Qt 6.7+ | `vlnky-1.7.0.tar.gz`, see section 3 |
+
+Ubuntu 24.04 LTS has Plasma 5 and is not supported.
+
+Every package is built and tested by GitHub Actions: it is installed into a clean container of the
+distribution, its dependencies are checked and it draws a wave with software OpenGL. The packages
+are not signed; you can check the download with `sha256sum --check --ignore-missing SHA256SUMS`.
+
+### 2.1 Before you install
+
+If you installed Vlnky earlier with `scripts/install.sh`, remove that copy first. The copy in
+`~/.local` takes precedence over the system package, so updates would have no effect:
 
 ```bash
-sudo dnf install gcc-c++ cmake zlib-devel \
-  qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
-  kf6-kpackage python3
+bash scripts/uninstall.sh
 ```
 
-`qt6-qtbase-private-devel` provides the `rhi/qrhi.h` headers. Without it the build uses the
-bundled copy in `third_party/rhi` (from Qt 6.6) and CMake prints a warning. That works, but an
-exact match with the installed Qt is safer.
+Your wallpaper settings stay. Only the default collection path is removed; if the waves disappear,
+pick the collection folder again in the settings.
 
-### Other distributions (package names, untested)
+### 2.2 Install
 
-| Distribution | Packages |
-|---|---|
-| Arch / Manjaro | `base-devel cmake zlib qt6-base qt6-declarative qt6-shadertools python` |
-| Debian 13 / Ubuntu 24.10+ / KDE neon | `build-essential cmake zlib1g-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-shadertools-dev python3` |
-| openSUSE Tumbleweed | `gcc-c++ cmake zlib-devel qt6-base-devel qt6-gui-private-devel qt6-declarative-devel qt6-shadertools-devel python3` |
+Run the command in the folder with the downloaded file.
 
-`kpackagetool6` (installs the Plasma package) usually ships with Plasma.
+**Fedora**
+
+```bash
+sudo dnf install ./vlnky-1.7.0-1.fc45.x86_64.rpm     # Fedora 44: fc44
+```
+
+**openSUSE Tumbleweed**
+
+```bash
+sudo zypper install --allow-unsigned-rpm ./vlnky-1.7.0-1.suse.tw.x86_64.rpm
+```
+
+**Debian 13, Kubuntu / Ubuntu**
+
+```bash
+sudo apt install ./vlnky_1.7.0-1_debian13_amd64.deb  # or the ubuntu26.04 / ubuntu26.10 file
+```
+
+**Arch Linux** — put `PKGBUILD` into an empty folder and run there:
+
+```bash
+makepkg -si
+```
+
+Then restart Plasma (on every distribution) and enable the wallpaper as described in section 6:
+
+```bash
+systemctl --user restart plasma-plasmashell.service
+```
+
+**First start:** the default style is *PSP*, which needs a wave file and draws only the background
+without one. Choose **Wave style → Own wave** (or *PS2*, *Svec Studio*) for a wave that works right
+away, or add wave files as described in section 5.
+
+### 2.3 Update and remove
+
+- **Update:** install the newer file the same way and restart Plasma.
+- **After an upgrade of Qt or of the distribution:** the plugin uses the private API of Qt, so a
+  package fits only the Qt version it was built with. The package manager refuses the upgrade or
+  offers to remove Vlnky in that case. Install a newer package from the releases page, or build
+  from source (section 3). On Arch run `makepkg -sif` again after an update of `qt6-base` to a new
+  minor version.
+- **Remove:** first switch to another wallpaper, then:
+
+  | Distribution | Command |
+  |---|---|
+  | Fedora | `sudo dnf remove vlnky` |
+  | openSUSE | `sudo zypper remove vlnky` |
+  | Debian, Ubuntu | `sudo apt remove vlnky` |
+  | Arch | `sudo pacman -R vlnky` |
+
+  The cache stays in `~/.cache/vlnky`; you can delete it.
 
 ---
 
-## 3. Build
+## 3. Build from source
+
+You need Qt **6.7 or newer** (for `QQuickRhiItem`), a C++17 compiler, CMake 3.21+ and the Qt
+development packages.
+
+| Distribution | Packages |
+|---|---|
+| Fedora | `gcc-c++ cmake zlib-devel qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel kf6-kpackage python3` |
+| openSUSE Tumbleweed | `gcc-c++ cmake zlib-devel qt6-base-devel qt6-gui-private-devel qt6-concurrent-devel qt6-opengl-devel qt6-test-devel qt6-qml-devel qt6-quick-devel qt6-shadertools-devel python3` |
+| Debian 13, Ubuntu 26.04+ | `build-essential cmake zlib1g-dev qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-shadertools-dev qt6-shader-baker python3` |
+| Arch | `base-devel cmake qt6-base qt6-declarative qt6-shadertools python` |
+
+`rhi/qrhi.h` comes from the private Qt headers. Without them the build uses the bundled copy in
+`third_party/rhi` (from Qt 6.6) and CMake prints a warning. That works, but an exact match with the
+installed Qt is safer. `kpackagetool6` (installs the Plasma package) usually ships with Plasma.
 
 ```bash
 tar xzf vlnky-1.7.0.tar.gz
@@ -81,7 +158,7 @@ cmake --build build && ctest --test-dir build
 
 ---
 
-## 4. Install (per user)
+## 4. Install the build (per user)
 
 ```bash
 bash scripts/install.sh
@@ -99,6 +176,9 @@ Environment variables:
 
 - `WAVE_COLLECTION=/path/to/collection` — default collection,
 - `SKIP_TEXTURE_EXTRACT=1` — skip extracting preview PNGs.
+
+To install for all users instead, configure with `-DCMAKE_INSTALL_PREFIX=/usr
+-DVLNKY_COPY_USER_QML_MODULE=OFF` and run `sudo cmake --install build`.
 
 To update, unpack the new archive, run `scripts/install.sh` again and restart Plasma.
 
@@ -152,13 +232,22 @@ Pick **Wave colour → Custom colour** to tint it (and the soft aurora glow over
 background) with any colour, like the wave settings in svec-studio. The background itself
 comes from the usual *Background* options — e.g. a solid custom colour or a gradient.
 
+### 5.5 The own wave
+
+Needs no file and no collection: choose **Wave style → Own wave** and one of the three shapes in
+the **Wave** field: *Blue band*, *Violet ribbon* or *Orange strand*. It is the author's wave from
+the screenshots in the README. The program computes its shape, motion and reflection map and draws
+it like the PSP waves, so all quality settings apply. The loop takes 90 seconds (at 100 % speed)
+and is seamless.
+
 ---
 
 ## 6. Enable the wallpaper
 
 1. Right-click the desktop → **Configure Desktop and Wallpaper…**
 2. **Wallpaper type:** *Vlnky*.
-3. **Wave collection:** your collection folder (*Browse…*).
+3. **Wave style:** *Own wave*, *PS2* or *Svec Studio* work without any file. For *PSP* set
+   **Wave collection** to your collection folder (*Browse…*).
 4. **Wave:** pick a wave; a preview appears below.
 5. **Apply / OK.**
 
@@ -172,7 +261,7 @@ comes from the usual *Background* options — e.g. a solid custom colour or a gr
 |---|---|
 | **Wave collection** | Folder with the waves (under *Advanced*; shown automatically when no waves are found). |
 | **Wave** | Selected wave (subfolder of the collection). |
-| **Wave style** | *PSP* — wave from the RCO file; *PS2* — procedural PSX (DESR) wave, no RCO needed; *Svec Studio* — the layered hero waves from svec-studio, no RCO needed. |
+| **Wave style** | *PSP* — wave from the RCO file; *PS2* — procedural PSX (DESR) wave, no RCO needed; *Svec Studio* — the layered hero waves from svec-studio, no RCO needed; *Own wave* — the author's own wave in three shapes, no RCO needed. |
 | **Wave colour** | *Automatic* — theme/style default; *Custom colour* — freely chosen colour for any wave style. |
 | **Brightness** | Brightness of the wave colour: 0 % black, 100 % exactly the picked colour, 200 % almost white. |
 | **Look** (*Own wave* only) | *Glowing* — light added to the background (never darker than it); *Solid* — the wave covers the background like fabric, black and grey work too; *Automatic* — dark colours cover, bright ones glow on a dark background. |
@@ -185,7 +274,7 @@ comes from the usual *Background* options — e.g. a solid custom colour or a gr
 | **Background** | When *XMB colour* is off: solid, gradient (start, end, angle), image, or an image from the wave folder (`screen3.bmp`, `preview.png`, `screenshot.png`). Colours are picked with a colour button (opens a colour picker); *Colour preset* offers ready-made combinations and the arrows swap gradient start and end. |
 | **Background → Slideshow** | Cross-fades the images of a folder and its subfolders at the chosen interval, by name or in random order. *Next Background Image* in the desktop menu skips to the next one. |
 | **Opacity** | Strength of the wave (0.3–1.0). |
-| **Height** | PSP/PS2 styles: vertical position of the wave on screen. Svec Studio style: height of the wave band, 30–250 % of the landing-page default. |
+| **Height** | PSP, PS2 and Own wave styles: vertical position of the wave on screen. Svec Studio style: height of the wave band, 30–250 % of the landing-page default. |
 | **Speed** | Animation speed, 10–400 % (100 % = original PSP speed). Every slider has a button that resets it to the default. |
 
 ### Render quality
@@ -250,6 +339,8 @@ build/vlnky-preview -r wave.rco --set renderScale=2 --set msaaSamples=8 --set bl
 
 ## 9. Uninstall
 
+Installed from a package: see section 2.3. Installed with `scripts/install.sh`:
+
 ```bash
 bash scripts/uninstall.sh            # keeps the cache
 bash scripts/uninstall.sh --purge    # also removes cache, screenshots and helper tools
@@ -264,11 +355,13 @@ Switch to another wallpaper first, otherwise Plasma shows an empty desktop.
 
 | Problem | Fix |
 |---|---|
-| Only the background, no wave | Check the RCO path in settings. Enable *Show debug overlay* and read the log (below). |
+| Only the background, no wave | The *PSP* style needs a wave file: choose **Wave style → Own wave** or check the RCO path in settings. Enable *Show debug overlay* and read the log (below). |
 | Wave looks wrong after an update | `rm -rf ~/.cache/vlnky/` and restart Plasma. |
 | Stutter or high CPU | *Performance* preset, or lower *Mesh detail* and *Max FPS*. |
 | GPU struggles at 4K | Lower *Supersampling* to 1× or 1.5×. |
-| Plugin does not load | Was plasmashell restarted after install? Does `~/.local/share/plasma/wallpapers/org.psvec.vlnky/contents/ui/org/psvec/vlnky/libvlnkywave.so` exist? |
+| Plugin does not load | Was plasmashell restarted after install? Does `contents/ui/org/psvec/vlnky/libvlnkywave.so` exist in `/usr/share/plasma/wallpapers/org.psvec.vlnky` (package) or `~/.local/share/plasma/wallpapers/org.psvec.vlnky` (own build)? |
+| "version `Qt_6.x_PRIVATE_API` not found" in the log | The plugin was built for another Qt version. Install a newer package or build it again (section 2.3). |
+| An update of the package changes nothing | An older copy in `~/.local` takes precedence, see section 2.1. |
 | Settings page shows only "Colour" | plasmashell still holds an old plugin in memory. Run `scripts/install.sh` and `systemctl --user restart plasma-plasmashell.service`. |
 | CMake warns "rhi/qrhi.h not found" | Install `qt6-qtbase-private-devel` (Fedora) and rebuild. |
 

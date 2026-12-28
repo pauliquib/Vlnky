@@ -21,6 +21,26 @@ wave from the console: choose **Wave style → Own wave** to get it. The *Svec S
 The original console wave is not shown here, see
 [how to import it](#original-sony-wave-xmb-colours-and-ps2-wave) from your own copy.
 
+## Install
+
+Packages for **Fedora 44 and 45, openSUSE Tumbleweed, Debian 13, Ubuntu / Kubuntu 26.04 and 26.10**
+and a `PKGBUILD` for **Arch** are on the [releases page](https://github.com/pauliquib/Vlnky/releases/latest). Download the file for your
+distribution and run in that folder:
+
+| Distribution | Command |
+|---|---|
+| Fedora | `sudo dnf install ./vlnky-*.rpm` |
+| openSUSE Tumbleweed | `sudo zypper install --allow-unsigned-rpm ./vlnky-*.rpm` |
+| Debian, Ubuntu | `sudo apt install ./vlnky_*.deb` |
+| Arch | `makepkg -si` |
+
+Then run `systemctl --user restart plasma-plasmashell.service`, open *Configure Desktop and
+Wallpaper…*, choose the wallpaper type **Vlnky** and **Wave style → Own wave**. The default *PSP*
+style needs a wave file and draws only the background without one.
+
+Updating, removing, moving from an older per-user installation and other distributions:
+[docs/INSTALL.md](docs/INSTALL.md), in Czech [docs/NAVOD.cs.md](docs/NAVOD.cs.md).
+
 ## Features
 
 - Renders PSP XMB waves from RCO files (GMO B-spline surface + fcurve animation + sphere map)
@@ -54,7 +74,7 @@ flowchart TB
     item --> rhi
 ```
 
-## Dependencies (Fedora)
+## Build from source (Fedora)
 
 ```bash
 sudo dnf install gcc-c++ cmake zlib-devel \
@@ -62,9 +82,7 @@ sudo dnf install gcc-c++ cmake zlib-devel \
   kf6-kpackage python3
 ```
 
-Other distributions: see [docs/INSTALL.md](docs/INSTALL.md).
-
-## Build and install
+Packages of other distributions: see [docs/INSTALL.md](docs/INSTALL.md).
 
 ```bash
 cd vlnky
@@ -117,7 +135,7 @@ vlnky/
 ├── tests/            # Qt Test
 ├── prototype/        # Python reference + golden tests
 ├── plasma-wallpaper/ # Plasma package (QML + KConfig)
-├── packaging/        # RPM spec
+├── packaging/        # RPM spec, Debian files, PKGBUILD, package tests
 └── third_party/rhi/  # fallback Qt RHI headers (see NOTICE)
 ```
 

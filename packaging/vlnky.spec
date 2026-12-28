@@ -80,7 +80,7 @@ DESTDIR=%{buildroot} cmake --install build
 * Wed Dec 23 2026 pauliquib - 1.6.0-1
 - Own wave style: computed 3D band in three shapes, no RCO file needed
 
-* Thu Oct  2 2026 pauliquib - 1.5.0-1
+* Fri Oct  2 2026 pauliquib - 1.5.0-1
 - Svec Studio wave style (Sencurio landing hero waves), custom wave colour
 
 * Tue Sep 29 2026 pauliquib - 1.4.1-1
