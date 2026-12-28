@@ -865,7 +865,7 @@ Kirigami.FormLayout {
     }
 
     ColumnLayout {
-        visible: root.showAdvanced && cfg_GpuPreference !== 0
+        visible: root.showAdvanced
         Layout.fillWidth: true
         Layout.preferredWidth: root.fieldWidth
         spacing: Kirigami.Units.smallSpacing
@@ -883,7 +883,7 @@ Kirigami.FormLayout {
             wrapMode: Text.WrapAnywhere
             font: Kirigami.Theme.smallFont
             opacity: 0.7
-            text: WaveScanner.detectedGpus().join("\n")
+            text: waveScanner.detectedGpus().join("\n")
         }
         RowLayout {
             spacing: Kirigami.Units.smallSpacing
@@ -891,7 +891,7 @@ Kirigami.FormLayout {
                 icon.name: "dialog-ok-apply"
                 text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Apply GPU setting")
                 onClicked: {
-                    const r = WaveScanner.applyGpuPreference(cfg_GpuPreference)
+                    const r = waveScanner.applyGpuPreference(cfg_GpuPreference)
                     gpuStatus.text = r.length > 0
                         ? i18nd("plasma_wallpaper_org.psvec.vlnky", "Saved: %1. Restart Plasma to take effect.", r)
                         : i18nd("plasma_wallpaper_org.psvec.vlnky", "Could not write the GPU override.")
@@ -901,7 +901,7 @@ Kirigami.FormLayout {
             Button {
                 icon.name: "system-reboot"
                 text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Restart Plasma")
-                onClicked: WaveScanner.restartPlasmashell()
+                onClicked: waveScanner.restartPlasmashell()
             }
         }
         Kirigami.InlineMessage {
