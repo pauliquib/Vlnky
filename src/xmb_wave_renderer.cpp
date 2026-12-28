@@ -21,6 +21,7 @@
 #include <rhi/qrhi.h>
 #include <rhi/qshader.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -29,6 +30,35 @@ namespace {
 constexpr float kPspWidth = 480.f;
 constexpr float kPspHeight = 272.f;
 constexpr float kPspFovY = 30.f; // degrees, at PSP aspect
+
+// Opacity of one surface layer facing the viewer when the wave is drawn solid.
+float layerCoverage(float transparency)
+{
+    return 0.97f + (0.06f - 0.97f) * transparency;
+}
+
+float luminance(const QColor &c)
+{
+    return 0.299f * float(c.redF()) + 0.587f * float(c.greenF()) + 0.114f * float(c.blueF());
+}
+
+// Moves an automatically chosen wave colour away from a background of similar brightness,
+// where the translucent layers would not be visible. Other combinations stay as they are.
+QColor contrasting(const QColor &c, const QColor &background)
+{
+    constexpr float kMinDifference = 0.35f;
+    const float lc = luminance(c);
+    const float lb = luminance(background);
+    if (std::abs(lc - lb) >= kMinDifference)
+        return c;
+    const auto mixed = [&c](float target, float k) { // k = weight of the target grey level
+        return QColor::fromRgbF(float(c.redF()) * (1.f - k) + target * k, float(c.greenF()) * (1.f - k) + target * k,
+                                float(c.blueF()) * (1.f - k) + target * k);
+    };
+    if (lb > 0.5f) // bright background: darken
+        return mixed(0.f, std::clamp(1.f - (lb - kMinDifference) / std::max(lc, 1e-3f), 0.f, 1.f));
+    return mixed(1.f, std::clamp((lb + kMinDifference - lc) / std::max(1.f - lc, 1e-3f), 0.f, 1.f));
+}
 
 bool systemOnBattery()
 {
@@ -80,6 +110,7 @@ struct CompositeUniform {
     float view[4];     // output w, h, wave centre, wave opacity
     float scene[4];    // 1/w, 1/h, scene present, supersampling
     float svec[8];     // Svec Studio wave parameters, see composite.frag
+    float own[12];     // recoloured mesh wave, see composite.frag
 };
 
 void segmentsForLevel(int level, int &u, int &v)
@@ -394,14 +425,14 @@ bool XmbWaveRenderer::createWavePipelines()
     });
 
     // Additive blending (GMO blend func: add, SRC_ALPHA, ONE). The material alpha is folded into
-    // the colour; destination alpha stays 0 so the scene texture is a purely additive layer.
+    // the colour. Alpha collects the coverage of the surface, only a recoloured wave uses it.
     QRhiGraphicsPipeline::TargetBlend blend;
     blend.enable = true;
     blend.srcColor = QRhiGraphicsPipeline::One;
     blend.dstColor = QRhiGraphicsPipeline::One;
     blend.opColor = QRhiGraphicsPipeline::Add;
-    blend.srcAlpha = QRhiGraphicsPipeline::Zero;
-    blend.dstAlpha = QRhiGraphicsPipeline::One;
+    blend.srcAlpha = QRhiGraphicsPipeline::One;
+    blend.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcAlpha;
     blend.opAlpha = QRhiGraphicsPipeline::Add;
 
     const int samples = m_sceneMsaa ? m_sceneMsaa->sampleCount() : 1;
@@ -623,6 +654,7 @@ void XmbWaveRenderer::render(QRhiCommandBuffer *cb)
     std::copy_n(m_data.ps2Color, 3, c.ps2Color);
     c.ps2Color[3] = m_data.ps2Wave ? 1.f : 0.f;
     std::copy_n(m_data.svec, 8, c.svec);
+    std::copy_n(m_data.own, 12, c.own);
     c.fx[0] = (drawBloom || !drawScene) ? m_data.bloom : 0.f; // PS2 wave glow uses it too
     c.fx[1] = m_data.vignette;
     c.fx[2] = m_data.dither;
@@ -763,10 +795,27 @@ void XmbWaveRhiItem::syncToRenderer(XmbWaveRenderData &out) const
     if (m_wave) {
         // GE texture function MODULATE with the material diffuse, then blend SRC_ALPHA/ONE.
         const float a = m_wave->alpha * m_wave->tint[3] * o;
-        const float tint[3] = {float(m_waveTint.redF()), float(m_waveTint.greenF()), float(m_waveTint.blueF())};
+        const bool recolor = m_waveRecolor && m_debugMode == XmbDebugRenderMode::Normal;
+        // A recoloured wave is rendered white, composite.frag applies the colour.
+        const QColor t = recolor ? QColor(Qt::white) : m_waveTint;
+        const float tint[3] = {float(t.redF()), float(t.greenF()), float(t.blueF())};
         for (int i = 0; i < 3; ++i)
             out.color[i] = m_wave->diffuse[i] * m_wave->tint[i] * a * tint[i];
-        out.color[3] = 1.f;
+        out.color[3] = layerCoverage(float(m_waveTransparency));
+
+        float *w = out.own;
+        std::fill_n(w, 12, 0.f);
+        w[0] = float(m_waveTint.redF());
+        w[1] = float(m_waveTint.greenF());
+        w[2] = float(m_waveTint.blueF());
+        w[3] = recolor ? 1.f : 0.f;
+        w[4] = float(m_waveTint2.redF());
+        w[5] = float(m_waveTint2.greenF());
+        w[6] = float(m_waveTint2.blueF());
+        w[7] = float(m_waveSolidity);
+        w[8] = float(m_waveSheen);
+        w[10] = float(m_waveTransparency);
+        w[9] = std::max({out.color[0], out.color[1], out.color[2]});
     }
     out.verticalCenter = float(m_waveCenterY);
     out.fovY = kPspFovY;
@@ -801,7 +850,8 @@ void XmbWaveRhiItem::syncToRenderer(XmbWaveRenderData &out) const
     {
         float *s = out.svec;
         std::fill_n(s, 8, 0.f);
-        rgb(m_svecWaveColor, s + 0);
+        rgb(m_svecWaveCustom || m_backgroundMode == 0 ? m_svecWaveColor
+                                                      : contrasting(m_svecWaveColor, m_bgBottom), s + 0);
         s[3] = out.svecWave ? 1.f : 0.f;
         s[4] = m_svecWaveCustom ? 1.f : 0.f;
         s[5] = float(m_svecWaveHeight);
@@ -1341,6 +1391,54 @@ void XmbWaveRhiItem::setWaveTint(const QColor &c)
     if (c == m_waveTint)
         return;
     m_waveTint = c;
+    emit waveStyleChanged();
+    update();
+}
+
+void XmbWaveRhiItem::setWaveTint2(const QColor &c)
+{
+    if (c == m_waveTint2)
+        return;
+    m_waveTint2 = c;
+    emit waveStyleChanged();
+    update();
+}
+
+void XmbWaveRhiItem::setWaveRecolor(bool v)
+{
+    if (v == m_waveRecolor)
+        return;
+    m_waveRecolor = v;
+    emit waveStyleChanged();
+    update();
+}
+
+void XmbWaveRhiItem::setWaveSolidity(qreal v)
+{
+    v = v < 0.0 ? -1.0 : qMin(v, 1.0);
+    if (v == m_waveSolidity)
+        return;
+    m_waveSolidity = v;
+    emit waveStyleChanged();
+    update();
+}
+
+void XmbWaveRhiItem::setWaveSheen(qreal v)
+{
+    v = qBound(0.0, v, 1.0);
+    if (v == m_waveSheen)
+        return;
+    m_waveSheen = v;
+    emit waveStyleChanged();
+    update();
+}
+
+void XmbWaveRhiItem::setWaveTransparency(qreal v)
+{
+    v = qBound(0.0, v, 1.0);
+    if (v == m_waveTransparency)
+        return;
+    m_waveTransparency = v;
     emit waveStyleChanged();
     update();
 }

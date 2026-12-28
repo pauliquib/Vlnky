@@ -1,4 +1,4 @@
-# Vlnky 1.5 — build, install and usage guide
+# Vlnky 1.7 — build, install and usage guide
 
 A KDE Plasma 6 wallpaper that renders the moving wave of the PSP menu (XMB) from a
 `system_plugin_bg.rco` file. It also offers XMB month colours, a PS2 (PSX DESR) style wave,
@@ -55,8 +55,8 @@ exact match with the installed Qt is safer.
 ## 3. Build
 
 ```bash
-tar xzf vlnky-1.6.0.tar.gz
-cd vlnky-1.6.0
+tar xzf vlnky-1.7.0.tar.gz
+cd vlnky-1.7.0
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
@@ -118,7 +118,7 @@ My waves/
 
 ### 5.1 Your own RCO file
 
-Put it into a subfolder of the collection, or use **Import custom RCO…** in the settings.
+Put it into a subfolder of the collection, or use **Import…** in the settings.
 
 ### 5.2 The original Sony wave from an official update
 
@@ -174,10 +174,16 @@ comes from the usual *Background* options — e.g. a solid custom colour or a gr
 | **Wave** | Selected wave (subfolder of the collection). |
 | **Wave style** | *PSP* — wave from the RCO file; *PS2* — procedural PSX (DESR) wave, no RCO needed; *Svec Studio* — the layered hero waves from svec-studio, no RCO needed. |
 | **Wave colour** | *Automatic* — theme/style default; *Custom colour* — freely chosen colour for any wave style. |
+| **Brightness** | Brightness of the wave colour: 0 % black, 100 % exactly the picked colour, 200 % almost white. |
+| **Look** (*Own wave* only) | *Glowing* — light added to the background (never darker than it); *Solid* — the wave covers the background like fabric, black and grey work too; *Automatic* — dark colours cover, bright ones glow on a dark background. |
+| **Transparency** (*Own wave* only) | How much of the background shows through the *Solid* look and dark colours: 0 % opaque, 50 % a translucent veil. |
+| **Sheen** (*Own wave* only) | White highlights on the solid wave. |
+| **Fade into a second colour** (*Own wave* only) | The colour fades into the second one from left to right. |
 | **XMB colour** | *Off* — background from the options below; *Automatic* — colour of the current month as on PSP/PS3; or a fixed month (January silver … December red). |
 | **Dim at night** | With an XMB colour: full brightness 12:00–15:00, darkest 22:00–06:00 (by 50%). |
 | **Import…** (next to the wave list) | Uses any `.rco` file outside the collection. |
 | **Background** | When *XMB colour* is off: solid, gradient (start, end, angle), image, or an image from the wave folder (`screen3.bmp`, `preview.png`, `screenshot.png`). Colours are picked with a colour button (opens a colour picker); *Colour preset* offers ready-made combinations and the arrows swap gradient start and end. |
+| **Background → Slideshow** | Cross-fades the images of a folder and its subfolders at the chosen interval, by name or in random order. *Next Background Image* in the desktop menu skips to the next one. |
 | **Opacity** | Strength of the wave (0.3–1.0). |
 | **Height** | PSP/PS2 styles: vertical position of the wave on screen. Svec Studio style: height of the wave band, 30–250 % of the landing-page default. |
 | **Speed** | Animation speed, 10–400 % (100 % = original PSP speed). Every slider has a button that resets it to the default. |
@@ -237,7 +243,7 @@ build/vlnky-preview -r wave.rco --set renderScale=2 --set msaaSamples=8 --set bl
 `--set property=value` sets any `XmbWaveItem` property (`tessLevel`, `renderScale`,
 `msaaSamples`, `bloom`, `bicubicTexture`, `dither`, `vignette`, `waveStyle`, `backgroundMode`,
 `backgroundTop`, `backgroundBottom`, `ps2WaveColor`, `svecWaveColor`, `svecWaveCustom`,
-`waveTint`, `waveOpacity`, `waveCenterY`, `speed`).
+`waveTint`, `waveTint2`, `waveRecolor`, `waveSolidity`, `waveSheen`, `waveTransparency`, `waveOpacity`, `waveCenterY`, `speed`).
 `-g file.png` saves a screenshot and exits.
 
 ---

@@ -21,6 +21,11 @@ layout(std140, binding = 0) uniform buf {
     // svec-studio ui/desktop/wallpaper.js): 0 = wave rgb + enabled,
     // 1 = x custom colours flag, y band height scale (1 = landing-page default)
     vec4 svec[2];
+
+    // Recoloured mesh wave: 0 = left colour rgb + enabled, 1 = right colour rgb + solidity
+    // (0 = light added to the background, 1 = opaque material, below 0 = automatic),
+    // 2 = x sheen, y = scene intensity of a fully lit surface, z = transparency of the solid look
+    vec4 own[3];
 } u;
 
 float hash12(vec2 p)
@@ -149,6 +154,16 @@ void svecOver(vec3 c, float m, inout vec3 col, inout float a)
     a += (1.0 - a) * m;
 }
 
+// Layer colour: the wave mixed with the background colour by k. Over an image the colour behind
+// is not known here, but mixing with it is the same as a lower opacity of the pure wave colour.
+void svecLayer(vec3 wave, float k, float m, inout vec3 col, inout float a)
+{
+    if (u.bgParams.x > 0.5)
+        svecOver(mix(wave, u.bgBottom.rgb, k), m, col, a);
+    else
+        svecOver(wave, m * (1.0 - k), col, a);
+}
+
 void svecWave(vec2 p, inout vec3 col, inout float a)
 {
     float W = max(u.view.x, 1.0);
@@ -156,7 +171,6 @@ void svecWave(vec2 p, inout vec3 col, inout float a)
     float t = u.fx.w;
     float op = clamp(u.view.w, 0.0, 1.0);
     vec3 wave = u.svec[0].rgb;
-    vec3 bgc = u.bgBottom.rgb; // colour behind the waves, at the bottom edge
     bool custom = u.svec[1].x > 0.5;
 
     // Aurora glows drifting over the background (svec-studio desk-wave-aurora).
@@ -165,13 +179,15 @@ void svecWave(vec2 p, inout vec3 col, inout float a)
         vec2 c2 = vec2(0.78 + 0.05 * sin(t * 0.13 + 1.7), 0.82 + 0.04 * cos(t * 0.17 + 0.6));
         float g1 = clamp(1.0 - length(vec2((p.x - c1.x) / 0.9, (p.y - c1.y) / 0.7)) / 0.52, 0.0, 1.0);
         float g2 = clamp(1.0 - length(vec2((p.x - c2.x) / 0.5, (p.y - c2.y) / 0.44)) / 0.56, 0.0, 1.0);
-        svecOver(mix(wave, bgc, 0.58), g1 * 0.9 * op, col, a);
-        svecOver(mix(wave, bgc, 0.72), g2 * 0.8 * op, col, a);
+        svecLayer(wave, 0.58, g1 * 0.9 * op, col, a);
+        svecLayer(wave, 0.72, g2 * 0.8 * op, col, a);
     }
 
     // Wave band: clamp(140px, 22vmin+24px, 280px) anchored to the bottom, scaled by
     // the user height factor (the CSS clamp bounds the default, not the user pick).
-    float bandPx = clamp(0.22 * min(W, H) + 24.0, 140.0, 280.0) * clamp(u.svec[1].y, 0.05, 4.0);
+    // Small items (the settings preview) show a scaled-down screen, not an oversized band.
+    float mini = min(H / 600.0, 1.0);
+    float bandPx = clamp(0.22 * min(W, H) / mini + 24.0, 140.0, 280.0) * mini * clamp(u.svec[1].y, 0.05, 4.0);
     float v = (1.0 - p.y) * H / bandPx; // 0 at the bottom edge, 1 at the band top
     if (v >= 1.0)
         return;
@@ -189,10 +205,36 @@ void svecWave(vec2 p, inout vec3 col, inout float a)
         // Layer 2 and 4 scroll the other way like on the landing page.
         float dir = (i == 1 || i == 3) ? -1.0 : 1.0;
         float sx = fract(p.x + dir * t / scrollT[i]) * 1200.0;
-        float sy = (1.0 - v) * 200.0 - heroBob(i, t) * (200.0 / bandPx);
+        float sy = (1.0 - v) * 200.0 - heroBob(i, t) * mini * (200.0 / bandPx);
         float fill = smoothstep(-aa, aa, sy - heroTop(sx, i));
-        svecOver(mix(wave, bgc, custom ? mixB[i] : mixA[i]), fill * (custom ? alphaB[i] : alphaA[i]) * mask * op, col, a);
+        svecLayer(wave, custom ? mixB[i] : mixA[i], fill * (custom ? alphaB[i] : alphaA[i]) * mask * op, col, a);
     }
+}
+
+// Recoloured mesh wave. The scene holds a white wave: rgb = reflected light, a = coverage.
+// Added light alone cannot be darker than the background, so a dark colour would only turn the
+// wave transparent. The solid part covers the background with the picked colour instead.
+void ownWave(vec2 p, vec4 s, float glow, inout vec3 col, inout float a)
+{
+    vec3 pick = mix(u.own[0].rgb, u.own[1].rgb, smoothstep(0.05, 0.95, p.x));
+    float light = max(s.r, max(s.g, s.b));
+    float solid = u.own[1].a;
+    if (solid < 0.0) {
+        // Automatic: dark colours are solid, bright ones glow unless the background is bright too.
+        float v = max(pick.r, max(pick.g, pick.b));
+        float behind = a > 0.5 ? dot(col, vec3(0.299, 0.587, 0.114)) : 0.35;
+        solid = max(1.0 - 0.8 * smoothstep(0.4, 1.0, v), smoothstep(0.15, 0.6, behind));
+    }
+
+    float lit = clamp(light / max(u.own[2].y, 1e-3), 0.0, 1.0);
+    vec3 body = min(pick * mix(0.62, 1.2, lit), vec3(1.0));
+    body = mix(body, vec3(1.0), u.own[2].x * lit * lit);
+    // A transparent wave is denser where it reflects light, like the glowing one.
+    float film = mix(1.0, mix(0.55, 1.0, lit), u.own[2].z);
+    float m = clamp(s.a * film * u.view.w, 0.0, 1.0) * solid;
+
+    col = col * (1.0 - m) + body * m + pick * light * (1.0 - solid) + pick * glow;
+    a = a * (1.0 - m) + m;
 }
 
 void main()
@@ -213,18 +255,20 @@ void main()
         svecWave(p, col, a);
 
     if (u.scene.z > 0.5) {
-        vec3 s;
+        vec4 s;
         if (u.scene.w > 1.01) {
             // Resolve the supersampled wave with a 2x2 tent around the output pixel.
             vec2 o = 0.25 * u.scene.xy;
-            s = 0.25 * (texture(sceneTex, vUv + vec2(-o.x, -o.y)).rgb + texture(sceneTex, vUv + vec2(o.x, -o.y)).rgb
-                        + texture(sceneTex, vUv + vec2(-o.x, o.y)).rgb + texture(sceneTex, vUv + vec2(o.x, o.y)).rgb);
+            s = 0.25 * (texture(sceneTex, vUv + vec2(-o.x, -o.y)) + texture(sceneTex, vUv + vec2(o.x, -o.y))
+                        + texture(sceneTex, vUv + vec2(-o.x, o.y)) + texture(sceneTex, vUv + vec2(o.x, o.y)));
         } else {
-            s = texture(sceneTex, vUv).rgb;
+            s = texture(sceneTex, vUv);
         }
-        col += s;
-        if (u.fx.x > 0.001)
-            col += texture(bloomTex, vUv).rgb * u.fx.x;
+        vec3 bloom = u.fx.x > 0.001 ? texture(bloomTex, vUv).rgb * u.fx.x : vec3(0.0);
+        if (u.own[0].a > 0.5)
+            ownWave(p, s, max(bloom.r, max(bloom.g, bloom.b)), col, a);
+        else
+            col += s.rgb + bloom;
     }
 
     if (u.fx.y > 0.001) {

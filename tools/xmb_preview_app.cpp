@@ -73,7 +73,7 @@ int main(int argc, char *argv[])
     qputenv("QSG_RHI_BACKEND", "opengl");
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("vlnky-preview"));
-    app.setApplicationVersion(QStringLiteral("1.6.0"));
+    app.setApplicationVersion(QStringLiteral("1.7.0"));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QStringLiteral("Preview and screenshot capture for Vlnky waves"));

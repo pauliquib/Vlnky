@@ -41,6 +41,37 @@
       <label>User-chosen wave colour, used when WaveColorMode is 1</label>
       <default>#26c6da</default>
     </entry>
+    <entry name="WaveBrightness" type="Double">
+      <label>Brightness of the wave colour (1.0 = exactly the picked colour)</label>
+      <default>1.0</default>
+      <min>0.0</min>
+      <max>2.0</max>
+    </entry>
+    <entry name="WaveLook" type="Int">
+      <label>Own wave: 0 = automatic, 1 = glowing (light added to the background), 2 = solid (opaque)</label>
+      <default>0</default>
+      <min>0</min>
+      <max>2</max>
+    </entry>
+    <entry name="WaveSheen" type="Double">
+      <label>Own wave: strength of the white highlights on the solid surface</label>
+      <default>0.25</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="WaveTransparency" type="Double">
+      <label>Own wave: how much of the background is seen through the solid surface</label>
+      <default>0.5</default>
+      <min>0.0</min>
+      <max>1.0</max>
+    </entry>
+    <entry name="WaveGradient" type="Bool">
+      <label>Own wave: fade from the wave colour to WaveColor2 across the screen</label>
+      <default>false</default>
+    </entry>
+    <entry name="WaveColor2" type="Color">
+      <default>#9a61c8</default>
+    </entry>
     <entry name="ColorTheme" type="Int">
       <label>0 = use background settings, 1 = XMB colour of the current month, 2..13 = January..December, 14 = custom colour</label>
       <default>0</default>
@@ -99,6 +130,7 @@
       <max>2</max>
     </entry>
     <entry name="BackgroundMode" type="Int">
+      <label>0 = solid colour, 1 = gradient, 2 = image, 3 = image from the wave folder, 4 = slideshow</label>
       <default>1</default>
     </entry>
     <entry name="BackgroundColor" type="Color">
@@ -115,6 +147,18 @@
     </entry>
     <entry name="BackgroundImage" type="Url">
       <default></default>
+    </entry>
+    <entry name="SlideshowFolder" type="String">
+      <label>Folder with the background images (including subfolders), used when BackgroundMode is 4</label>
+      <default></default>
+    </entry>
+    <entry name="SlideshowInterval" type="Int">
+      <label>Seconds between two background images</label>
+      <default>600</default>
+      <min>5</min>
+    </entry>
+    <entry name="SlideshowRandom" type="Bool">
+      <default>true</default>
     </entry>
     <entry name="WaveOpacity" type="Double">
       <default>0.92</default>

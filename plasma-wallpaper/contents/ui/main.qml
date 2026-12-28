@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 import QtQuick
+import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.taskmanager as TaskManager
 import "org/psvec/vlnky"
@@ -94,6 +95,15 @@ WallpaperItem {
         onScreenGeometryChanged: root.updateCovered()
     }
 
+    contextualActions: slideshow.active ? [nextSlideAction] : []
+
+    PlasmaCore.Action {
+        id: nextSlideAction
+        text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Next Background Image")
+        icon.name: "go-next"
+        onTriggered: slideshow.restartWithNext()
+    }
+
     readonly property int colorTheme: Number(cfg("ColorTheme", 0))
     readonly property bool themed: colorTheme > 0
     readonly property color themeColor: {
@@ -118,6 +128,7 @@ WallpaperItem {
 
     readonly property bool imageBackground: bgMode === 2
         || (bgMode === 3 && waveFolderBackground.length > 0)
+        || (bgMode === 4 && slideshow.ready)
     // The renderer draws gradients itself (dithered, no 8-bit banding on large screens).
     readonly property int engineBackgroundMode: themed ? 2 : (imageBackground ? 0 : 1)
     readonly property color engineBgTop: themed ? themeColor
@@ -132,11 +143,26 @@ WallpaperItem {
 
     // Custom wave colour shared by all styles (white tint = original RCO colours).
     readonly property bool customWaveColor: Number(cfg("WaveColorMode", 0)) === 1
-    readonly property color waveColorCustom: cfg("WaveColor", "#26c6da")
-    // The own wave is blended additively: a (nearly) black pick would make it invisible,
-    // so it keeps its own colour then.
-    readonly property bool ownWaveTinted: root.customWaveColor
-        && Math.max(waveColorCustom.r, waveColorCustom.g, waveColorCustom.b) > 0.08
+    readonly property real waveBrightness: {
+        var v = Number(cfg("WaveBrightness", 1.0))
+        return isNaN(v) ? 1.0 : Math.max(0, Math.min(2, v))
+    }
+    readonly property color waveColorCustom: waveColors.adjusted(cfg("WaveColor", "#26c6da"), waveBrightness)
+
+    WaveColors {
+        id: waveColors
+    }
+
+    // The own wave is recoloured as soon as any colour option is used; otherwise it keeps the
+    // glowing look of its shape. A recoloured wave can be darker than the background.
+    readonly property int waveLook: Number(cfg("WaveLook", 0))
+    readonly property bool ownWaveGradient: cfg("WaveGradient", false) === true
+    readonly property bool ownWaveRecolored: Number(cfg("WaveStyle", 0)) === 3
+        && (root.customWaveColor || root.waveLook > 0 || root.ownWaveGradient || Math.abs(root.waveBrightness - 1.0) > 0.001)
+    readonly property color ownWaveColor: root.customWaveColor ? root.waveColorCustom
+        : waveColors.adjusted(waveColors.shapeColor(cfg("OwnWave", "blue")), waveBrightness)
+    readonly property color ownWaveColor2: root.ownWaveGradient
+        ? waveColors.adjusted(cfg("WaveColor2", "#9a61c8"), waveBrightness) : root.ownWaveColor
 
     // Svec Studio wave colour: the custom pick, the XMB theme colour, or the
     // default svec-studio accent (#26c6da, cf. defaultWaveColor()).
@@ -154,7 +180,7 @@ WallpaperItem {
             return ""
         // The own wave is computed by the engine, no file is involved.
         if (Number(root.configuration.WaveStyle) === 3)
-            return "builtin:" + cfg("OwnWave", "blue") + (root.ownWaveTinted ? "/white" : "")
+            return "builtin:" + cfg("OwnWave", "blue") + (root.ownWaveRecolored ? "/white" : "")
         var direct = String(root.configuration.RcoPath || "").replace("file://", "").trim()
         var base = String(root.configuration.CollectionPath || "").replace("file://", "").trim()
         var wave = String(root.configuration.WaveName || "").trim()
@@ -231,9 +257,20 @@ WallpaperItem {
         fillMode: Image.PreserveAspectCrop
     }
 
+    SlideshowBackground {
+        id: slideshow
+        anchors.fill: parent
+        visible: active
+        active: root.bgMode === 4 && !root.themed
+        folder: String(root.cfg("SlideshowFolder", ""))
+        interval: Number(root.cfg("SlideshowInterval", 600)) || 600
+        random: root.cfg("SlideshowRandom", true) !== false
+    }
+
     Rectangle {
         anchors.fill: parent
-        visible: root.bgMode === 3 && root.waveFolderBackground.length === 0 && !waveEngine.visible
+        visible: (root.bgMode === 3 && root.waveFolderBackground.length === 0 || root.bgMode === 4 && !slideshow.ready)
+            && !waveEngine.visible
         gradient: Gradient {
             orientation: Gradient.Vertical
             GradientStop {
@@ -271,7 +308,13 @@ WallpaperItem {
 
         waveStyle: Number(root.cfg("WaveStyle", 0))
         ps2WaveColor: root.customWaveColor ? root.waveColorCustom : root.ps2Color
-        waveTint: (waveStyle === 3 ? root.ownWaveTinted : root.customWaveColor) ? root.waveColorCustom : "#ffffff"
+        waveTint: root.ownWaveRecolored ? root.ownWaveColor
+            : (waveStyle !== 3 && root.customWaveColor ? root.waveColorCustom : "#ffffff")
+        waveTint2: root.ownWaveColor2
+        waveRecolor: root.ownWaveRecolored
+        waveSolidity: root.waveLook === 1 ? 0 : (root.waveLook === 2 ? 1 : -1)
+        waveSheen: Number(root.cfg("WaveSheen", 0.25))
+        waveTransparency: Number(root.cfg("WaveTransparency", 0.5))
         svecWaveColor: root.svecColor
         svecWaveCustom: root.customWaveColor
         svecWaveHeight: {

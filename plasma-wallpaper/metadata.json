@@ -12,7 +12,7 @@
         "Id": "org.psvec.vlnky",
         "License": "GPL-2.0-or-later",
         "Name": "Vlnky",
-        "Version": "1.6.0",
+        "Version": "1.7.0",
         "Website": "https://svec-elektro.cz/projekty/psp-xmb-wave/"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"

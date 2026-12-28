@@ -27,9 +27,19 @@ Kirigami.FormLayout {
     property string cfg_OwnWave: "blue"
     property int cfg_WaveColorMode: 0
     property color cfg_WaveColor: "#26c6da"
-    // Additive blending: a (nearly) black pick would hide the own wave, see main.qml.
-    readonly property bool ownWaveTinted: cfg_WaveColorMode === 1
-        && Math.max(cfg_WaveColor.r, cfg_WaveColor.g, cfg_WaveColor.b) > 0.08
+    property real cfg_WaveBrightness: 1.0
+    property int cfg_WaveLook: 0
+    property real cfg_WaveSheen: 0.25
+    property real cfg_WaveTransparency: 0.5
+    property bool cfg_WaveGradient: false
+    property color cfg_WaveColor2: "#9a61c8"
+    // Same rules as in main.qml.
+    readonly property color waveColorCustom: waveColors.adjusted(cfg_WaveColor, cfg_WaveBrightness)
+    readonly property bool ownWaveRecolored: cfg_WaveStyle === 3
+        && (cfg_WaveColorMode === 1 || cfg_WaveLook > 0 || cfg_WaveGradient || Math.abs(cfg_WaveBrightness - 1.0) > 0.001)
+    readonly property color ownWaveColor: cfg_WaveColorMode === 1 ? waveColorCustom
+        : waveColors.adjusted(waveColors.shapeColor(cfg_OwnWave), cfg_WaveBrightness)
+    readonly property color ownWaveColor2: cfg_WaveGradient ? waveColors.adjusted(cfg_WaveColor2, cfg_WaveBrightness) : ownWaveColor
     property int cfg_ColorTheme: 0
     property color cfg_CustomThemeColor: "#3fa9f5"
     property bool cfg_TimeOfDayBrightness: true
@@ -51,6 +61,9 @@ Kirigami.FormLayout {
     property color cfg_GradientEnd: "#14285a"
     property real cfg_GradientAngle: 90
     property url cfg_BackgroundImage
+    property string cfg_SlideshowFolder: ""
+    property int cfg_SlideshowInterval: 600
+    property bool cfg_SlideshowRandom: true
     property real cfg_WaveOpacity: 0.92
     property real cfg_WaveHeightRatio: 0.58
     property real cfg_SvecWaveHeight: 1.0
@@ -86,7 +99,8 @@ Kirigami.FormLayout {
 
     // Effective wave colour per style: the custom colour, the Svec Studio default
     // accent / theme colour, or the PS2 colour derived from the theme/background.
-    readonly property color waveColorEffective: cfg_WaveColorMode === 1 ? cfg_WaveColor
+    readonly property color waveColorEffective: cfg_WaveStyle === 3 ? ownWaveColor
+        : cfg_WaveColorMode === 1 ? waveColorCustom
         : (cfg_WaveStyle === 2 ? (cfg_ColorTheme > 0 ? previewThemeColor : "#26c6da")
         : Qt.rgba(Math.min(1, previewThemeColor.r + 0.255), Math.min(1, previewThemeColor.g + 0.255), Math.min(1, previewThemeColor.b + 0.353), 1))
 
@@ -242,6 +256,22 @@ Kirigami.FormLayout {
         syncWaveComboIndex()
     }
 
+    WaveColors {
+        id: waveColors
+    }
+
+    // Images of the slideshow folder; the first one is also shown in the preview.
+    readonly property var slideshowImages: cfg_BackgroundMode === 4 ? waveScanner.imagesIn(cfg_SlideshowFolder) : []
+    readonly property string previewBackground: {
+        if (cfg_ColorTheme > 0)
+            return ""
+        if (cfg_BackgroundMode === 2)
+            return String(cfg_BackgroundImage)
+        if (cfg_BackgroundMode === 3)
+            return localFileUrl(waveScanner.previewImageFor(cfg_WaveName))
+        return slideshowImages.length > 0 ? "file://" + slideshowImages[0].split("/").map(encodeURIComponent).join("/") : ""
+    }
+
     WaveScanner {
         id: waveScanner
         onWavesChanged: syncWaveComboIndex()
@@ -388,12 +418,23 @@ Kirigami.FormLayout {
             }
         }
 
+        Image {
+            id: previewImage
+            anchors.fill: parent
+            visible: status === Image.Ready
+            source: root.previewBackground
+            sourceSize: Qt.size(640, 360)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            autoTransform: true
+        }
+
         XmbWaveItem {
             id: configPreview
             anchors.fill: parent
             // Same mapping as main.qml, so the preview follows the Height slider.
             waveCenterY: 1.0 - Math.max(0.3, Math.min(0.8, cfg_WaveHeightRatio)) / 2.0
-            rcoPath: cfg_WaveStyle === 3 ? "builtin:" + cfg_OwnWave + (ownWaveTinted ? "/white" : "") : cfg_RcoPath
+            rcoPath: cfg_WaveStyle === 3 ? "builtin:" + cfg_OwnWave + (root.ownWaveRecolored ? "/white" : "") : cfg_RcoPath
             tessLevel: cfg_TessLevel
             maxFps: 15
             paused: true
@@ -403,13 +444,22 @@ Kirigami.FormLayout {
             debugOverlay: cfg_DebugOverlay
             wireframeMode: cfg_WireframeMode
             waveStyle: cfg_WaveStyle
-            backgroundMode: cfg_ColorTheme > 0 ? 2 : 0
-            backgroundTop: previewThemeColor
+            // The engine draws the background like on the desktop, images lie below it.
+            backgroundMode: cfg_ColorTheme > 0 ? 2 : (previewImage.visible ? 0 : 1)
+            backgroundTop: cfg_ColorTheme > 0 ? previewThemeColor
+                : (cfg_BackgroundMode === 0 ? cfg_BackgroundColor : cfg_GradientStart)
+            backgroundAngle: cfg_GradientAngle
             // Style 2 mixes the wave layers into the bottom background colour.
             backgroundBottom: cfg_ColorTheme > 0 ? previewThemeColor
                 : (cfg_BackgroundMode === 0 ? cfg_BackgroundColor : cfg_GradientEnd)
             ps2WaveColor: root.waveColorEffective
-            waveTint: (cfg_WaveStyle === 3 ? root.ownWaveTinted : cfg_WaveColorMode === 1) ? cfg_WaveColor : "white"
+            waveTint: root.ownWaveRecolored ? root.ownWaveColor
+                : (cfg_WaveStyle !== 3 && cfg_WaveColorMode === 1 ? root.waveColorCustom : "white")
+            waveTint2: root.ownWaveColor2
+            waveRecolor: root.ownWaveRecolored
+            waveSolidity: cfg_WaveLook === 1 ? 0 : (cfg_WaveLook === 2 ? 1 : -1)
+            waveSheen: cfg_WaveSheen
+            waveTransparency: cfg_WaveTransparency
             svecWaveColor: root.waveColorEffective
             svecWaveCustom: cfg_WaveColorMode === 1
             svecWaveHeight: cfg_SvecWaveHeight
@@ -594,7 +644,7 @@ Kirigami.FormLayout {
         }
 
         Rectangle {
-            visible: cfg_WaveStyle !== 0
+            visible: cfg_WaveStyle !== 0 || cfg_WaveColorMode === 1
             implicitWidth: Kirigami.Units.gridUnit * 1.5
             implicitHeight: Kirigami.Units.gridUnit * 1.5
             radius: width / 2
@@ -611,12 +661,71 @@ Kirigami.FormLayout {
         onEdited: c => cfg_WaveColor = c
     }
 
+    ValueSlider {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Brightness:")
+        // Without a custom colour only the own wave has a fixed colour to adjust.
+        visible: cfg_WaveColorMode === 1 || cfg_WaveStyle === 3
+        from: 0.0
+        to: 2.0
+        stepSize: 0.05
+        value: cfg_WaveBrightness
+        defaultValue: 1.0
+        onEdited: v => cfg_WaveBrightness = v
+    }
+
+    CheckBox {
+        visible: cfg_WaveStyle === 3
+        text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Fade into a second colour")
+        checked: cfg_WaveGradient
+        onToggled: cfg_WaveGradient = checked
+    }
+
+    ColorField {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Second colour:")
+        visible: cfg_WaveStyle === 3 && cfg_WaveGradient
+        value: cfg_WaveColor2
+        dialogTitle: i18nd("plasma_wallpaper_org.psvec.vlnky", "Second wave colour")
+        onEdited: c => cfg_WaveColor2 = c
+    }
+
+    ComboBox {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Look:")
+        visible: cfg_WaveStyle === 3
+        Layout.fillWidth: true
+        Layout.preferredWidth: root.fieldWidth
+        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "Automatic (by the colour)"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Glowing"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Solid")]
+        currentIndex: cfg_WaveLook
+        onActivated: cfg_WaveLook = currentIndex
+    }
+
+    ValueSlider {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Transparency:")
+        visible: root.ownWaveRecolored && cfg_WaveLook !== 1
+        from: 0.0
+        to: 1.0
+        stepSize: 0.05
+        value: cfg_WaveTransparency
+        defaultValue: 0.5
+        onEdited: v => cfg_WaveTransparency = v
+    }
+
+    ValueSlider {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Sheen:")
+        visible: root.ownWaveRecolored && cfg_WaveLook !== 1
+        from: 0.0
+        to: 1.0
+        stepSize: 0.05
+        value: cfg_WaveSheen
+        defaultValue: 0.25
+        onEdited: v => cfg_WaveSheen = v
+    }
+
     ComboBox {
         Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Background:")
         visible: cfg_ColorTheme === 0
         Layout.fillWidth: true
         Layout.preferredWidth: root.fieldWidth
-        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "Solid colour"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Gradient"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Image"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Image from the wave folder")]
+        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "Solid colour"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Gradient"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Image"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Image from the wave folder"), i18nd("plasma_wallpaper_org.psvec.vlnky", "Slideshow")]
         currentIndex: cfg_BackgroundMode
         onActivated: cfg_BackgroundMode = currentIndex
     }
@@ -738,6 +847,56 @@ Kirigami.FormLayout {
             text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Browse…")
             onClicked: imageDialog.open()
         }
+    }
+
+    RowLayout {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Folder:")
+        visible: cfg_ColorTheme === 0 && cfg_BackgroundMode === 4
+        Layout.fillWidth: true
+        Layout.preferredWidth: root.fieldWidth
+        TextField {
+            Layout.fillWidth: true
+            Layout.minimumWidth: Kirigami.Units.gridUnit * 6
+            text: cfg_SlideshowFolder
+            placeholderText: i18nd("plasma_wallpaper_org.psvec.vlnky", "No folder selected")
+            onEditingFinished: cfg_SlideshowFolder = text.trim()
+        }
+        Button {
+            icon.name: "document-open-folder"
+            text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Browse…")
+            onClicked: slideshowDialog.open()
+        }
+    }
+
+    Label {
+        visible: cfg_ColorTheme === 0 && cfg_BackgroundMode === 4 && cfg_SlideshowFolder.length > 0
+        Layout.fillWidth: true
+        Layout.preferredWidth: root.fieldWidth
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        opacity: 0.7
+        text: root.slideshowImages.length > 0
+            ? i18nd("plasma_wallpaper_org.psvec.vlnky", "Images found (with subfolders): %1", root.slideshowImages.length)
+            : i18nd("plasma_wallpaper_org.psvec.vlnky", "No images in this folder, the gradient is shown instead.")
+    }
+
+    ComboBox {
+        Kirigami.FormData.label: i18nd("plasma_wallpaper_org.psvec.vlnky", "Change every:")
+        visible: cfg_ColorTheme === 0 && cfg_BackgroundMode === 4
+        Layout.fillWidth: true
+        Layout.preferredWidth: root.fieldWidth
+        readonly property var seconds: [30, 60, 300, 600, 1800, 3600, 10800, 86400]
+        model: [i18nd("plasma_wallpaper_org.psvec.vlnky", "30 seconds"), i18nd("plasma_wallpaper_org.psvec.vlnky", "1 minute"), i18nd("plasma_wallpaper_org.psvec.vlnky", "5 minutes"), i18nd("plasma_wallpaper_org.psvec.vlnky", "10 minutes"), i18nd("plasma_wallpaper_org.psvec.vlnky", "30 minutes"), i18nd("plasma_wallpaper_org.psvec.vlnky", "1 hour"), i18nd("plasma_wallpaper_org.psvec.vlnky", "3 hours"), i18nd("plasma_wallpaper_org.psvec.vlnky", "1 day")]
+        currentIndex: seconds.indexOf(cfg_SlideshowInterval)
+        displayText: currentIndex >= 0 ? currentText : i18nd("plasma_wallpaper_org.psvec.vlnky", "%1 seconds", cfg_SlideshowInterval)
+        onActivated: cfg_SlideshowInterval = seconds[currentIndex]
+    }
+
+    CheckBox {
+        visible: cfg_ColorTheme === 0 && cfg_BackgroundMode === 4
+        text: i18nd("plasma_wallpaper_org.psvec.vlnky", "Random order")
+        checked: cfg_SlideshowRandom
+        onToggled: cfg_SlideshowRandom = checked
     }
 
     // ───────────────────────── Quality & power ─────────────────────────
@@ -1102,6 +1261,13 @@ Kirigami.FormLayout {
             waveScanner.collectionPath = cfg_CollectionPath
             updateRcoPath()
         }
+    }
+
+    FolderDialog {
+        id: slideshowDialog
+        title: i18nd("plasma_wallpaper_org.psvec.vlnky", "Folder with background images")
+        currentFolder: cfg_SlideshowFolder.length > 0 ? "file://" + cfg_SlideshowFolder.split("/").map(encodeURIComponent).join("/") : ""
+        onAccepted: cfg_SlideshowFolder = decodeURIComponent(selectedFolder.toString().replace("file://", ""))
     }
 
     FileDialog {

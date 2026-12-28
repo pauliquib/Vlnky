@@ -3,7 +3,9 @@
 
 #include "wave_scanner.h"
 
+#include <QCollator>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -12,6 +14,8 @@
 #include <QProcess>
 #include <QStandardPaths>
 #include <QTextStream>
+
+#include <algorithm>
 
 namespace {
 
@@ -138,6 +142,25 @@ QString WaveScanner::previewImageFor(const QString &waveName) const
             return path;
     }
     return {};
+}
+
+QStringList WaveScanner::imagesIn(const QString &folder)
+{
+    constexpr int kMaxImages = 20000; // runs in the GUI thread
+    const QString root = folder.trimmed().remove(QStringLiteral("file://"));
+    QStringList files;
+    if (root.isEmpty())
+        return files;
+    QDirIterator it(root,
+                    {QStringLiteral("*.png"), QStringLiteral("*.jpg"), QStringLiteral("*.jpeg"), QStringLiteral("*.bmp"),
+                     QStringLiteral("*.webp"), QStringLiteral("*.avif"), QStringLiteral("*.jxl")},
+                    QDir::Files | QDir::Readable, QDirIterator::Subdirectories);
+    while (it.hasNext() && files.size() < kMaxImages)
+        files.append(it.next());
+    QCollator order;
+    order.setNumericMode(true);
+    std::sort(files.begin(), files.end(), order);
+    return files;
 }
 
 bool WaveScanner::loadCache(QStringList *waves) const

@@ -10,7 +10,7 @@ layout(binding = 1) uniform sampler2D reflectionMap;
 
 layout(std140, binding = 0) uniform buf {
     mat4 mvp;
-    vec4 color;
+    vec4 color;  // rgb multiplier, a = opacity of one surface layer (coverage for the solid look)
     vec4 params; // x = debug mode, y = bicubic sphere-map filtering, zw = texel size
 } u;
 
@@ -53,7 +53,7 @@ void main()
 {
     int mode = int(u.params.x + 0.5);
     if (mode == 1) {
-        fragColor = vec4(0.35, 0.8, 1.0, 0.0);
+        fragColor = vec4(0.35, 0.8, 1.0, 1.0);
         return;
     }
     // Environment (sphere) mapping, as the PSP GE does for the XMB wave's reflection map:
@@ -61,5 +61,8 @@ void main()
     vec3 n = normalize(vNormal);
     vec2 uv = vec2(n.x, -n.y) * 0.5 + 0.5;
     vec3 tex = u.params.y > 0.5 ? sampleBicubic(uv) : texture(reflectionMap, uv).rgb;
-    fragColor = vec4(tex * u.color.rgb, 0.0);
+    // Coverage of a thin film: the more it is seen edge-on, the denser it gets. The additive look
+    // ignores it, the solid look of a recoloured wave uses it in composite.frag.
+    float cover = 1.0 - pow(1.0 - u.color.a, 1.0 / max(abs(n.z), 0.2));
+    fragColor = vec4(tex * u.color.rgb, cover);
 }

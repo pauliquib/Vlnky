@@ -12,6 +12,15 @@ else
   cmake --build build
 fi
 
+# Keep the collection chosen by an earlier installation; the package upgrade removes the file.
+INSTALL_CONFIG="${HOME}/.local/share/plasma/wallpapers/org.psvec.vlnky/contents/config"
+if [[ -z "${WAVE_COLLECTION:-}" && -f "$INSTALL_CONFIG/default_collection.path" ]]; then
+  previous="$(cat "$INSTALL_CONFIG/default_collection.path")"
+  if [[ -d "$previous" ]]; then
+    WAVE_COLLECTION="$previous"
+  fi
+fi
+
 chmod +x "$ROOT/scripts/extract-wave.sh" "$ROOT/plasma-wallpaper/contents/code/extract-all-waves.sh"
 kpackagetool6 -t Plasma/Wallpaper -i build/plasma-wallpaper/package 2>/dev/null || \
     kpackagetool6 -t Plasma/Wallpaper -u build/plasma-wallpaper/package
@@ -37,7 +46,6 @@ if [[ -z "${WAVE_COLLECTION:-}" ]]; then
   done
 fi
 
-INSTALL_CONFIG="${HOME}/.local/share/plasma/wallpapers/org.psvec.vlnky/contents/config"
 if [[ -n "${WAVE_COLLECTION:-}" ]]; then
   mkdir -p "$INSTALL_CONFIG"
   printf '%s\n' "$WAVE_COLLECTION" > "$INSTALL_CONFIG/default_collection.path"

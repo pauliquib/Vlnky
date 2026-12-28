@@ -33,6 +33,8 @@ public:
     Q_INVOKABLE static bool isValidCollection(const QString &path);
     Q_INVOKABLE static QString resolveDefaultCollection();
     Q_INVOKABLE static bool rcoFileExists(const QString &path);
+    /// Image files in a folder and its subfolders in natural order, for the background slideshow.
+    Q_INVOKABLE static QStringList imagesIn(const QString &folder);
     Q_INVOKABLE void refresh();
 
     // GPU preference. The wave is drawn by QQuickRhiItem inside plasmashell's QRhi

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(vlnky VERSION 1.6.0 LANGUAGES CXX)
+project(vlnky VERSION 1.7.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -95,6 +95,11 @@ add_test(NAME tst_no_fake_anim COMMAND tst_no_fake_anim)
 add_executable(tst_own_wave tests/tst_own_wave.cpp)
 target_link_libraries(tst_own_wave PRIVATE xmbwave Qt6::Test Qt6::Core)
 add_test(NAME tst_own_wave COMMAND tst_own_wave)
+
+add_executable(tst_slideshow_images tests/tst_slideshow_images.cpp)
+target_include_directories(tst_slideshow_images PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(tst_slideshow_images PRIVATE vlnkywave Qt6::Test Qt6::Core)
+add_test(NAME tst_slideshow_images COMMAND tst_slideshow_images)
 
 if(DEFINED ENV{VLNKY_WAVE_COLLECTION})
     add_executable(tst_golden_rco tests/tst_golden_rco.cpp)

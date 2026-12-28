@@ -28,11 +28,11 @@ The original console wave is not shown here, see
 - Async RCO loading on a worker thread
 - Binary cache `~/.cache/vlnky/<hash>/xmb_cache_v1.bin` for fast startup
 - Adaptive tessellation from FPS, resolution, and battery state
-- Configurable background: solid / gradient / image
+- Configurable background: solid / gradient / image / slideshow
 - Battery detection via sysfs (pause / battery saver)
 - HDR post-processing: MSAA, supersampling, bloom, bicubic texture, dither, vignette
 - XMB month colours, procedural PS2 (PSX DESR) wave, Svec Studio wave, own built-in wave, original wave import
-- Custom wave colour and free background colours (solid / gradient / image)
+- Custom wave colour (glowing or solid, so dark colours and black work too), brightness, sheen, two-colour fade
 - Python prototype and C++ Qt tests for golden waves
 
 ## Architecture
@@ -168,6 +168,9 @@ Battery saver forces 1×, no MSAA and no bloom.
 Preview with any property: `build/vlnky-preview -r wave.rco --size 1920x1080 --set bloom=0.5 --set waveStyle=1`
 
 ## Version
+
+**1.7.0** — background slideshow; the own wave can be dark or black (solid look), with brightness, sheen
+and a second colour; the Svec Studio wave stays visible on a background of similar brightness.
 
 **1.6.0** — own wave style: a computed 3D band in three shapes that needs no RCO file.
 

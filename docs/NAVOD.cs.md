@@ -1,4 +1,4 @@
-# Vlnky 1.5 — návod k sestavení, instalaci a použití
+# Vlnky 1.7 — návod k sestavení, instalaci a použití
 
 Tapeta pro KDE Plasma 6, která vykresluje pohyblivou vlnu z menu PSP (XMB) ze souboru
 `system_plugin_bg.rco`. Umí i barvy XMB podle měsíce, vlnu ve stylu PS2 (PSX DESR),
@@ -54,8 +54,8 @@ přesná shoda s nainstalovaným Qt je jistější.
 ## 3. Sestavení
 
 ```bash
-tar xzf vlnky-1.6.0.tar.gz
-cd vlnky-1.6.0
+tar xzf vlnky-1.7.0.tar.gz
+cd vlnky-1.7.0
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
@@ -118,7 +118,7 @@ Moje vlny/
 
 ### 5.1 Vlastní soubor RCO
 
-Stačí ho vložit do podsložky sbírky, nebo v nastavení použít **Import custom RCO…**.
+Stačí ho vložit do podsložky sbírky, nebo v nastavení použít **Import…**.
 
 ### 5.2 Originální vlna Sony z oficiální aktualizace
 
@@ -181,10 +181,15 @@ program a kreslí je stejně jako vlny z PSP, takže platí všechna nastavení 
 | **Wave** | Vybraná vlna (podsložka sbírky). |
 | **Wave style** | *PSP* — vlna ze souboru RCO; *PS2* — procedurální vlna PSX (DESR), nepotřebuje RCO; *Svec Studio* — vrstvené hero vlny ze svec-studio, nepotřebuje RCO; *Own wave* — vlastní vlna autora ve třech tvarech, nepotřebuje RCO. |
 | **Wave colour** | *Automatic* — výchozí barva podle motivu/stylu; *Custom colour* — libovolná barva vlny pro jakýkoli styl. |
+| **Brightness** | Jas zvolené barvy: 0 % černá, 100 % přesně vybraná barva, 200 % skoro bílá. |
+| **Look** (jen *Own wave*) | *Glowing* — vlna je světlo přičtené k pozadí (nemůže být tmavší než ono); *Solid* — vlna pozadí překrývá jako látka, funguje i černá a šedá; *Automatic* — tmavé barvy překrývají, jasné na tmavém pozadí září. |
+| **Transparency** (jen *Own wave*) | Kolik pozadí prosvítá vlnou ve vzhledu *Solid* a u tmavých barev: 0 % neprůhledná, 50 % průsvitný závoj. |
+| **Sheen** (jen *Own wave*) | Bílé odlesky na plné vlně. |
+| **Fade into a second colour** (jen *Own wave*) | Barva zleva doprava přechází do druhé barvy. |
 | **XMB colour** | *Off* — pozadí podle voleb níže; *Automatic* — barva aktuálního měsíce jako na PSP/PS3; nebo pevně jeden z 12 měsíců (leden stříbrná … prosinec červená). |
 | **Dim at night** | S barvou XMB: plný jas 12–15 h, nejtmavší 22–6 h (o 50 %). |
 | **Import…** (vedle výběru vlny) | Použije libovolný soubor `.rco` mimo sbírku. |
-| **Background** | Když je *XMB colour* vypnutá: jednobarevné, přechod (začátek, konec, úhel), obrázek, nebo obrázek ze složky vlny (`screen3.bmp`, `preview.png`, `screenshot.png`). Barvy se vybírají tlačítkem s barvou (otevře výběr barvy); *Colour preset* nabízí hotové barevné kombinace a šipky prohodí začátek a konec přechodu. |
+| **Background** | Když je *XMB colour* vypnutá: jednobarevné, přechod (začátek, konec, úhel), obrázek, obrázek ze složky vlny (`screen3.bmp`, `preview.png`, `screenshot.png`), nebo *Slideshow* — obrázky ze složky i podsložek se prolínají v nastaveném intervalu, podle názvu nebo náhodně. Další obrázek vyvoláte v nabídce plochy (*Next Background Image*). Barvy se vybírají tlačítkem s barvou (otevře výběr barvy); *Colour preset* nabízí hotové barevné kombinace a šipky prohodí začátek a konec přechodu. |
 | **Opacity** | Síla vlny (0,3–1,0). |
 | **Height** | Styly PSP, PS2 a Own wave: svislá poloha vlny na obrazovce. Styl Svec Studio: výška pásma vln, 30–250 % výchozí výšky z landing page. |
 | **Speed** | Rychlost animace vlny, 10–400 % (100 % = originál z PSP). Tlačítko vrátí výchozí rychlost. U každého posuvníku je tlačítko pro návrat na výchozí hodnotu. |
@@ -244,7 +249,7 @@ build/vlnky-preview -r vlna.rco --set renderScale=2 --set msaaSamples=8 --set bl
 `--set vlastnost=hodnota` nastaví libovolnou vlastnost položky `XmbWaveItem`
 (`tessLevel`, `renderScale`, `msaaSamples`, `bloom`, `bicubicTexture`, `dither`, `vignette`,
 `waveStyle`, `backgroundMode`, `backgroundTop`, `backgroundBottom`, `ps2WaveColor`,
-`svecWaveColor`, `svecWaveCustom`, `waveTint`, `waveOpacity`, `waveCenterY`, `speed`).
+`svecWaveColor`, `svecWaveCustom`, `waveTint`, `waveTint2`, `waveRecolor`, `waveSolidity`, `waveSheen`, `waveTransparency`, `waveOpacity`, `waveCenterY`, `speed`).
 `-g soubor.png` uloží snímek a skončí.
 
 ---

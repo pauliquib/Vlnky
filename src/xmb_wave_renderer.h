@@ -32,7 +32,8 @@ struct XmbWaveRenderData {
     int texW = 0;
     int texH = 0;
     quint64 textureSerial = 0;
-    float color[4] = {1.f, 1.f, 1.f, 1.f}; // rgb multiplier, a unused
+    float color[4] = {1.f, 1.f, 1.f, 1.f}; // rgb multiplier, a = coverage of one layer
+    float own[12] = {}; // recoloured mesh wave, see composite.frag for the layout
     float verticalCenter = 0.5f;
     float fovY = 30.f;
     XmbDebugRenderMode debugMode = XmbDebugRenderMode::Normal;
@@ -106,6 +107,11 @@ class XmbWaveRhiItem : public QQuickRhiItem
     Q_PROPERTY(int waveStyle READ waveStyle WRITE setWaveStyle NOTIFY waveStyleChanged)
     Q_PROPERTY(QColor ps2WaveColor READ ps2WaveColor WRITE setPs2WaveColor NOTIFY waveStyleChanged)
     Q_PROPERTY(QColor waveTint READ waveTint WRITE setWaveTint NOTIFY waveStyleChanged)
+    Q_PROPERTY(QColor waveTint2 READ waveTint2 WRITE setWaveTint2 NOTIFY waveStyleChanged)
+    Q_PROPERTY(bool waveRecolor READ waveRecolor WRITE setWaveRecolor NOTIFY waveStyleChanged)
+    Q_PROPERTY(qreal waveSolidity READ waveSolidity WRITE setWaveSolidity NOTIFY waveStyleChanged)
+    Q_PROPERTY(qreal waveSheen READ waveSheen WRITE setWaveSheen NOTIFY waveStyleChanged)
+    Q_PROPERTY(qreal waveTransparency READ waveTransparency WRITE setWaveTransparency NOTIFY waveStyleChanged)
     Q_PROPERTY(QColor svecWaveColor READ svecWaveColor WRITE setSvecWaveColor NOTIFY waveStyleChanged)
     Q_PROPERTY(bool svecWaveCustom READ svecWaveCustom WRITE setSvecWaveCustom NOTIFY waveStyleChanged)
     Q_PROPERTY(qreal svecWaveHeight READ svecWaveHeight WRITE setSvecWaveHeight NOTIFY waveStyleChanged)
@@ -193,6 +199,21 @@ public:
     /// Multiplies the RCO wave colour (white = original).
     QColor waveTint() const { return m_waveTint; }
     void setWaveTint(const QColor &c);
+    /// true = waveTint is the colour of the wave itself instead of a multiplier: it goes from
+    /// waveTint (left) to waveTint2 (right) and may be darker than the background.
+    bool waveRecolor() const { return m_waveRecolor; }
+    void setWaveRecolor(bool v);
+    QColor waveTint2() const { return m_waveTint2; }
+    void setWaveTint2(const QColor &c);
+    /// Recoloured wave: 0 = light added to the background, 1 = opaque, negative = automatic.
+    qreal waveSolidity() const { return m_waveSolidity; }
+    void setWaveSolidity(qreal v);
+    /// Recoloured wave: strength of the white highlights on the solid surface (0 .. 1).
+    qreal waveSheen() const { return m_waveSheen; }
+    void setWaveSheen(qreal v);
+    /// Recoloured wave: how much of the background is seen through the solid surface (0 .. 1).
+    qreal waveTransparency() const { return m_waveTransparency; }
+    void setWaveTransparency(qreal v);
     /// Wave colour of the Svec Studio wave.
     QColor svecWaveColor() const { return m_svecWaveColor; }
     void setSvecWaveColor(const QColor &c);
@@ -293,6 +314,11 @@ private:
     int m_waveStyle = 0;
     QColor m_ps2Color = QColor(255, 255, 255);
     QColor m_waveTint = QColor(255, 255, 255);
+    QColor m_waveTint2 = QColor(255, 255, 255);
+    bool m_waveRecolor = false;
+    qreal m_waveSolidity = -1.0;
+    qreal m_waveSheen = 0.25;
+    qreal m_waveTransparency = 0.5;
     QColor m_svecWaveColor = QColor(0x26, 0xc6, 0xda);
     bool m_svecWaveCustom = false;
     qreal m_svecWaveHeight = 1.0;
