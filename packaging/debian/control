@@ -1,0 +1,34 @@
+Source: vlnky
+Section: kde
+Priority: optional
+Maintainer: pauliquib <266567768+pauliquib@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+ cmake,
+ qt6-base-dev,
+ qt6-base-private-dev,
+ qt6-declarative-dev,
+ qt6-shader-baker,
+ qt6-shadertools-dev,
+ zlib1g-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/pauliquib/Vlnky
+
+Package: vlnky
+Architecture: any
+Depends: ${misc:Depends},
+ ${shlibs:Depends},
+ plasma-workspace,
+ qml6-module-org-kde-kirigami,
+ qml6-module-org-kde-kquickcontrols,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-dialogs,
+ qml6-module-qtquick-layouts
+Description: Animated wave wallpaper for KDE Plasma 6
+ Wallpaper plugin with animated waves in the style of the PSP menu (XMB). It
+ computes its own wave, a PS2 (PSX DESR) style wave and the Svec Studio wave,
+ and renders waves from system_plugin_bg.rco files supplied by the user. The
+ background can be a colour, a gradient, an image or a slideshow.
+ .
+ No Sony data is included.

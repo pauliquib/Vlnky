@@ -1,0 +1,220 @@
+# Builds and tests the packages for every supported distribution. A tag v* also publishes the
+# release, but only when all packages passed the tests.
+name: Packages
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: pack
+        name: Pack the source
+        run: |
+          version="$(sed -n 's/^project(vlnky VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
+          grep -q "\"Version\": \"$version\"" plasma-wallpaper/metadata.json
+          grep -qE "^Version: +$version\$" packaging/vlnky.spec
+          grep -q "^pkgver=$version\$" packaging/arch/PKGBUILD
+          grep -q "^vlnky ($version-" packaging/debian/changelog
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then test "$GITHUB_REF_NAME" = "v$version"; fi
+          mkdir out
+          git archive --format=tar --prefix="vlnky-$version/" HEAD | gzip -9n > "out/vlnky-$version.tar.gz"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: source
+          path: out/
+
+  build:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: fedora44, image: 'fedora:44', kind: rpm }
+          - { id: fedora45, image: 'fedora:45', kind: rpm }
+          - { id: tumbleweed, image: 'opensuse/tumbleweed', kind: rpm }
+          - { id: debian13, image: 'debian:13', kind: deb, suffix: '~deb13' }
+          - { id: ubuntu26.04, image: 'ubuntu:26.04', kind: deb, suffix: '~ubuntu26.04' }
+          - { id: ubuntu26.10, image: 'ubuntu:26.10', kind: deb, suffix: '~ubuntu26.10' }
+          - { id: arch, image: 'archlinux:base-devel', kind: arch }
+    name: build ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.source.outputs.version }}
+    steps:
+      - name: Install the packaging tools
+        run: |
+          case '${{ matrix.id }}' in
+            fedora*) dnf -y install rpm-build 'dnf-command(builddep)' tar gzip ;;
+            tumbleweed) zypper -n install rpm-build tar gzip ;;
+            debian*|ubuntu*) apt-get update && apt-get -y install --no-install-recommends build-essential devscripts equivs ;;
+            arch) pacman -Syu --noconfirm ;;
+          esac
+      - uses: actions/download-artifact@v8
+        with:
+          name: source
+      - name: Unpack
+        run: tar xzf "vlnky-$VERSION.tar.gz" && mkdir -p out
+      - name: Build the RPM
+        if: matrix.kind == 'rpm'
+        run: |
+          spec="vlnky-$VERSION/packaging/vlnky.spec"
+          define=()
+          if [[ '${{ matrix.id }}' == tumbleweed ]]; then
+            define=(--define 'dist .suse.tw')
+            rpmspec -q --buildrequires "$spec" | xargs -d '\n' zypper -n install --no-recommends
+          else
+            dnf -y builddep "$spec"
+          fi
+          rpmbuild -bb "${define[@]}" --define "_sourcedir $PWD" --define "_topdir $PWD/rpm" "$spec"
+          find rpm/RPMS -name 'vlnky-[0-9]*.rpm' -exec cp -v {} out/ \;
+          rpm -qp --requires out/*.rpm
+      - name: Build the DEB
+        if: matrix.kind == 'deb'
+        run: |
+          cd "vlnky-$VERSION"
+          cp -r packaging/debian debian
+          sed -i '1s/(\([^)]*\))/(\1${{ matrix.suffix }})/' debian/changelog
+          mk-build-deps -i -r -t 'apt-get -y --no-install-recommends' debian/control
+          dpkg-buildpackage -b -uc -us
+          cd ..
+          # GitHub does not keep "~" in the names of release files.
+          cp -v vlnky_*_amd64.deb "out/vlnky_$VERSION-1_${{ matrix.id }}_amd64.deb"
+          dpkg-deb -I out/*.deb
+      - name: Build the Arch package
+        if: matrix.kind == 'arch'
+        run: |
+          mkdir work
+          cp "vlnky-$VERSION.tar.gz" work/
+          sum="$(sha256sum "vlnky-$VERSION.tar.gz" | cut -d' ' -f1)"
+          sed "s/^sha256sums=.*/sha256sums=('$sum')/" "vlnky-$VERSION/packaging/arch/PKGBUILD" > work/PKGBUILD
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder work
+          cd work
+          sudo -u builder makepkg --noconfirm --syncdeps
+          cp -v vlnky-"$VERSION"-*.pkg.tar.zst PKGBUILD ../out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.id }}
+          path: out/
+          if-no-files-found: error
+
+  test:
+    needs: [source, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { id: fedora44, image: 'fedora:44' }
+          - { id: fedora45, image: 'fedora:45' }
+          - { id: tumbleweed, image: 'opensuse/tumbleweed' }
+          - { id: debian13, image: 'debian:13' }
+          - { id: ubuntu26.04, image: 'ubuntu:26.04' }
+          - { id: ubuntu26.10, image: 'ubuntu:26.10' }
+          - { id: arch, image: 'archlinux:latest' }
+    name: test ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.source.outputs.version }}
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install tar
+        run: |
+          case '${{ matrix.id }}' in
+            fedora*) dnf -y install tar gzip ;;
+            tumbleweed) zypper -n install tar gzip ;;
+            debian*|ubuntu*) apt-get update ;;
+          esac
+      - uses: actions/download-artifact@v8
+        with:
+          name: source
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.id }}
+          path: package
+      - name: Install the package in a clean system
+        run: |
+          tar xzf "vlnky-$VERSION.tar.gz"
+          case '${{ matrix.id }}' in
+            fedora*) dnf -y install --setopt=install_weak_deps=False ./package/*.rpm ;;
+            tumbleweed) zypper -n install --no-recommends --allow-unsigned-rpm ./package/*.rpm ;;
+            debian*|ubuntu*) apt-get -y install --no-install-recommends ./package/*.deb ;;
+            arch) pacman -Syu --noconfirm && pacman -U --noconfirm ./package/*.pkg.tar.zst ;;
+          esac
+      - name: Check the dependencies
+        run: bash "vlnky-$VERSION/packaging/ci/smoke-test.sh" deps
+      - name: Install the test tools
+        run: |
+          case '${{ matrix.id }}' in
+            fedora*) dnf -y install qt6-qtdeclarative-devel xorg-x11-server-Xvfb mesa-dri-drivers mesa-libGL python3 ;;
+            tumbleweed) zypper -n install --no-recommends qt6-declarative-tools xvfb-run Mesa-dri Mesa-libGL1 python3 ;;
+            debian*|ubuntu*) apt-get -y install --no-install-recommends qml-qt6 xvfb xauth libgl1-mesa-dri libgl1 python3 ;;
+            arch) pacman -S --noconfirm --needed xorg-server-xvfb xorg-xauth mesa python ;;
+          esac
+      - name: Draw a wave with the installed plugin
+        run: bash "vlnky-$VERSION/packaging/ci/smoke-test.sh" render picture.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: picture-${{ matrix.id }}
+          path: picture.png
+          if-no-files-found: ignore
+      - name: Remove the package
+        run: |
+          case '${{ matrix.id }}' in
+            fedora*) dnf -y remove vlnky ;;
+            tumbleweed) zypper -n remove vlnky ;;
+            debian*|ubuntu*) apt-get -y remove vlnky ;;
+            arch) pacman -R --noconfirm vlnky ;;
+          esac
+          test ! -e /usr/share/plasma/wallpapers/org.psvec.vlnky
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [source, build, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.source.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Publish the release
+        run: |
+          mkdir files
+          # Arch is a rolling distribution: it gets the PKGBUILD, not a binary.
+          cp artifacts/source/*.tar.gz artifacts/package-*/*.{rpm,deb} artifacts/package-arch/PKGBUILD files/
+          (cd files && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Vlnky $VERSION" \
+            --notes-file packaging/release-notes.md files/*

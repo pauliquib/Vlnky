@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Pavel Švec
+# SPDX-License-Identifier: GPL-2.0-or-later
+pkgname=vlnky
+pkgver=1.7.0
+pkgrel=1
+pkgdesc='Animated wave wallpaper for KDE Plasma 6'
+arch=(x86_64)
+url='https://github.com/pauliquib/Vlnky'
+license=(GPL-2.0-or-later)
+depends=(glibc kdeclarative kirigami libgcc libplasma libstdc++ plasma-workspace qt6-base qt6-declarative zlib)
+makedepends=(cmake qt6-shadertools)
+source=("$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP') # the PKGBUILD attached to a release contains the checksum
+
+build() {
+  cmake -S "$pkgname-$pkgver" -B build \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DVLNKY_COPY_USER_QML_MODULE=OFF \
+    -DVLNKY_REQUIRE_SYSTEM_RHI=ON
+  cmake --build build
+}
+
+check() {
+  ctest --test-dir build --output-on-failure
+}
+
+package() {
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" "$pkgname-$pkgver"/{README.md,NOTICE,docs/INSTALL.md,docs/NAVOD.cs.md}
+}

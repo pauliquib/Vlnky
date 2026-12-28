@@ -1,0 +1,7 @@
+vlnky (1.7.0-1) unstable; urgency=medium
+
+  * Background slideshow, solid look and more colour options of the own wave.
+  * Svec Studio wave stays visible on a background of similar brightness.
+  * First Debian and Ubuntu packages.
+
+ -- pauliquib <266567768+pauliquib@users.noreply.github.com>  Mon, 28 Dec 2026 12:00:00 +0100

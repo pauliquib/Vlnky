@@ -1,0 +1,20 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Vlnky
+Source: https://github.com/pauliquib/Vlnky
+
+Files: *
+Copyright: 2026 Pavel Švec
+License: GPL-2.0-or-later
+
+Files: third_party/rhi/*
+Copyright: 2023 The Qt Company Ltd.
+License: LGPL-3.0-only or GPL-2.0-only or GPL-3.0-only
+Comment: Not used in this package; it is built with the headers of the installed Qt.
+
+License: GPL-2.0-or-later
+ On Debian systems the full text of the GNU General Public License version 2
+ is in /usr/share/common-licenses/GPL-2.
+
+License: LGPL-3.0-only or GPL-2.0-only or GPL-3.0-only
+ On Debian systems the full texts are in /usr/share/common-licenses/LGPL-3,
+ /usr/share/common-licenses/GPL-2 and /usr/share/common-licenses/GPL-3.
