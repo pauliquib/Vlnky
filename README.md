@@ -13,10 +13,11 @@ Article: <https://svec-elektro.cz/projekty/psp-xmb-wave/>
 | | |
 |---|---|
 | ![Blue wave](docs/screenshots/wave-blue.jpg) | ![Violet wave](docs/screenshots/wave-violet.jpg) |
-| ![Orange wave](docs/screenshots/wave-orange.jpg) | ![Wireframe](docs/screenshots/wireframe.jpg) |
+| ![Orange wave](docs/screenshots/wave-orange.jpg) | ![Two-colour wave](docs/screenshots/wave-two-colours.jpg) |
+| ![Black translucent wave](docs/screenshots/wave-black.jpg) | ![Wireframe](docs/screenshots/wireframe.jpg) |
 | ![Svec Studio wave style](docs/screenshots/svec-studio.jpg) | ![PS2 (PSX) wave style](docs/screenshots/vlna-ps2.jpg) |
 
-Rendered by Vlnky. The first four images show the author's own wave shape and reflection map, not a
+Rendered by Vlnky. The first six images show the author's own wave shape and reflection map, not a
 wave from the console: choose **Wave style → Own wave** to get it. The *Svec Studio* and *PS2 (PSX)* styles are computed by the program itself.
 The original console wave is not shown here, see
 [how to import it](#original-sony-wave-xmb-colours-and-ps2-wave) from your own copy.
