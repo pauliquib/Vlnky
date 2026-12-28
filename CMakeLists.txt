@@ -11,17 +11,27 @@ find_package(ZLIB REQUIRED)
 
 option(VLNKY_COPY_USER_QML_MODULE "Also copy the QML module to ~/.local/lib64/qml at build time" ON)
 
-# Qt RHI headers (rhi/qrhi.h) are shipped with QtGui but some distributions put them in a
-# separate package (Fedora: qt6-qtbase-private-devel). Prefer the system copy; fall back to the
+option(VLNKY_REQUIRE_SYSTEM_RHI "Fail when the rhi/qrhi.h of the installed Qt is missing (for packages)" OFF)
+
+# Qt RHI headers (rhi/qrhi.h) belong to the private headers of QtGui: they are in
+# <include>/<Qt version>/QtGui and some distributions ship them in a separate package (Fedora:
+# qt6-qtbase-private-devel). Prefer the copy that matches the installed Qt; fall back to the
 # bundled Qt 6.6 headers in third_party/ (LGPL-3.0 / GPL-2.0 / GPL-3.0, The Qt Company).
-include(CheckIncludeFileCXX)
 get_target_property(_qtgui_includes Qt6::Gui INTERFACE_INCLUDE_DIRECTORIES)
-set(CMAKE_REQUIRED_INCLUDES ${_qtgui_includes})
-set(CMAKE_REQUIRED_FLAGS "-std=c++17 -fPIC")
-check_include_file_cxx("rhi/qrhi.h" VLNKY_HAVE_SYSTEM_RHI)
-unset(CMAKE_REQUIRED_INCLUDES)
-unset(CMAKE_REQUIRED_FLAGS)
-if(NOT VLNKY_HAVE_SYSTEM_RHI)
+set(VLNKY_RHI_INCLUDE_DIR "")
+foreach(_dir IN LISTS _qtgui_includes)
+    foreach(_candidate "${_dir}" "${_dir}/${Qt6Gui_VERSION}/QtGui")
+        if(NOT VLNKY_RHI_INCLUDE_DIR AND EXISTS "${_candidate}/rhi/qrhi.h")
+            set(VLNKY_RHI_INCLUDE_DIR "${_candidate}")
+        endif()
+    endforeach()
+endforeach()
+if(VLNKY_RHI_INCLUDE_DIR)
+    message(STATUS "Qt RHI headers: ${VLNKY_RHI_INCLUDE_DIR}")
+elseif(VLNKY_REQUIRE_SYSTEM_RHI)
+    message(FATAL_ERROR "rhi/qrhi.h of Qt ${Qt6Gui_VERSION} not found; install the Qt private headers.")
+else()
+    set(VLNKY_RHI_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party")
     message(WARNING "rhi/qrhi.h not found in the system Qt; using bundled third_party/rhi headers. "
                     "Install the Qt private/RHI headers (Fedora: qt6-qtbase-private-devel) for an exact match.")
 endif()
@@ -52,10 +62,7 @@ add_library(vlnkywave SHARED
     src/plugin.cpp
     src/xmb_logging.cpp
 )
-target_include_directories(vlnkywave PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-if(NOT VLNKY_HAVE_SYSTEM_RHI)
-    target_include_directories(vlnkywave PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
-endif()
+target_include_directories(vlnkywave PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${VLNKY_RHI_INCLUDE_DIR})
 target_link_libraries(vlnkywave PRIVATE xmbwave Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::OpenGL Qt6::Concurrent)
 set_target_properties(vlnkywave PROPERTIES
     BUILD_RPATH "$ORIGIN"
@@ -73,7 +80,9 @@ qt6_add_shaders(vlnkywave "wave_shaders" PREFIX "/" FILES
 
 add_executable(vlnky-preview tools/xmb_preview_app.cpp)
 target_include_directories(vlnky-preview PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(vlnky-preview PRIVATE vlnkywave xmbwave Qt6::Gui Qt6::Qml Qt6::Quick)
+# xmbwave comes with vlnkywave. Linking the static library here as well would create its global
+# objects twice and free them twice at exit.
+target_link_libraries(vlnky-preview PRIVATE vlnkywave Qt6::Gui Qt6::Qml Qt6::Quick)
 
 add_executable(vlnky-extract tools/xmb_extract_cli.cpp)
 target_link_libraries(vlnky-extract PRIVATE xmbwave Qt6::Gui)
@@ -152,6 +161,11 @@ add_custom_target(plasma-wallpaper-package ALL
     DEPENDS vlnkywave
     COMMENT "Assembling Plasma/Wallpaper package + GPU QML module"
 )
+
+# System-wide installation, used by the distribution packages (scripts/install.sh installs per user).
+include(GNUInstallDirs)
+install(DIRECTORY ${PKG_DIR}/ DESTINATION ${CMAKE_INSTALL_DATADIR}/plasma/wallpapers/org.psvec.vlnky
+    USE_SOURCE_PERMISSIONS)
 
 message(STATUS "After build run:")
 message(STATUS "  bash scripts/install.sh")
